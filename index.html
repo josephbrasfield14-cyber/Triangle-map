@@ -1,0 +1,610 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Triangle neighborhoods map</title>
+<meta name="claude:search" content="One phone-friendly map of the 15 Raleigh–Durham neighborhoods profiled for a possible move. Shade the map by elementary school score, reported crime, home value, income, education, age, race, presidential vote by precinct from 1992 to 2024, or any census tract metric. Tap a neighborhood for its full written profile: overview, pros and cons, commute, schools, market, taxes, homes for sale, places to go, demographics and voting history.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;600;800&display=swap">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff1e5,#1c1512);--ink:light-dark(#1a1817,#f3ece8);--mute:light-dark(#5b524e,#b8aca6);--card:light-dark(#ffffff,#2a211d);--line:light-dark(#e6d3c4,#4a3a33);--teal:light-dark(#0d7680,#5cc4cc);--claret:light-dark(#990f3d,#ff7aa5);--good:light-dark(#1f7a3a,#6fd08c);--bad:light-dark(#a3201f,#ff8a80)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 "Libre Franklin",system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(12px,2.4vw,30px);padding-inline:max(4vw,12px)}
+.wrap{max-width:1320px;margin:0 auto}
+h1{font-weight:800;font-size:clamp(24px,3.8vw,40px);line-height:1.1;margin:0 0 8px;letter-spacing:-.01em}
+h2{font-weight:800;font-size:clamp(20px,2.4vw,28px);line-height:1.15;margin:0 0 10px}
+p{margin:0 0 10px;max-width:75ch}
+.lede{font-size:16px;color:var(--mute)}
+header.band{padding-bottom:6px}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:8px}
+select,button.b,.seg button{font:inherit;font-size:16px;min-height:44px;border-radius:22px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+select{padding:0 12px;max-width:100%;flex:1 1 280px}
+button.b{padding:0 14px;cursor:pointer}
+.seg{display:flex;gap:6px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:thin;padding-bottom:2px;max-width:100%}
+.seg button{padding:0 12px;cursor:pointer;flex:0 0 auto}
+.seg button[aria-pressed=true]{background:var(--teal);border-color:var(--teal);color:#fff;font-weight:600}
+.chip{font-size:14px;color:var(--mute);padding:0 4px}
+button:focus-visible,select:focus-visible,summary:focus-visible,tr:focus-visible,a:focus-visible{outline:3px solid var(--claret);outline-offset:2px}
+.grid{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+@media(min-width:1000px){.grid{grid-template-columns:minmax(0,1fr) 440px}#panel{max-height:calc(100vh - 40px);position:sticky;top:20px}}
+#map{height:62vh;min-height:360px;border-radius:10px;background:#fff;border:1px solid var(--line)}
+@media(min-width:1000px){#map{height:min(78vh,820px)}}
+.leaflet-container{background:#fff;font:inherit}
+.legend{margin-top:8px;font-size:13px;color:var(--mute)}
+.sw{display:grid;grid-template-columns:repeat(auto-fit,minmax(38px,1fr));gap:2px;margin-bottom:3px}
+.sw div{height:14px;border-radius:3px}
+.swl{display:grid;grid-template-columns:repeat(auto-fit,minmax(38px,1fr));gap:2px;font-size:11px;line-height:1.25;color:var(--mute);text-align:center}
+.grad{height:14px;border-radius:3px;background:linear-gradient(90deg,rgb(224,67,79),rgb(154,91,196),rgb(63,125,232))}
+.gradl{display:flex;justify-content:space-between;font-size:12px}
+.bm{margin:6px 0 0;font-size:13px;color:var(--mute)}
+#panel{background:var(--card);border-radius:10px;padding:14px;align-self:start;border:1px solid var(--line);overflow-y:auto}
+#panel h3{margin:0 0 4px;font-size:22px;line-height:1.2}
+.sub{color:var(--mute);font-size:14px;margin:0 0 8px}
+.hl{font-weight:700;font-size:17px;line-height:1.3;margin:6px 0 8px}
+.big{font-size:32px;font-weight:800;line-height:1.1;color:var(--teal)}
+.note{font-size:14px;color:var(--mute);border-left:3px solid var(--claret);padding-left:10px;margin:8px 0}
+.qk{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:10px 0}
+.qk div{border:1px solid var(--line);border-radius:8px;padding:8px}
+.qk b{display:block;font-size:20px;font-weight:800;line-height:1.1;color:var(--teal)}
+.qk span{font-size:12px;color:var(--mute)}
+ul.pc{margin:4px 0 10px;padding-left:20px;font-size:15px}
+ul.pc li{margin-bottom:4px}
+.lab{font-weight:700;font-size:13px;text-transform:uppercase;letter-spacing:.04em;margin:10px 0 2px}
+.lab.g{color:var(--good)}.lab.r{color:var(--bad)}
+details{border-top:1px solid var(--line);padding:2px 0}
+summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:700;font-size:17px;list-style:none;gap:8px}
+summary::-webkit-details-marker{display:none}
+summary::before{content:'+';display:inline-block;width:18px;color:var(--teal);font-weight:800}
+details[open]>summary::before{content:'–'}
+.src{font-size:12px;color:var(--mute);margin:6px 0 10px}
+table{border-collapse:separate;border-spacing:0;width:100%;font-size:13px}
+th,td{padding:4px 6px;text-align:right;white-space:nowrap;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--mute);font-weight:600;white-space:normal;min-width:60px}
+th:first-child,td:first-child{text-align:left;white-space:normal;min-width:110px}
+tr.me td{font-weight:700;color:var(--teal)}
+.scroll{overflow-x:auto;margin:6px 0}
+.scroll{-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}
+.scroll th:first-child,.scroll td:first-child{position:sticky;left:0;z-index:1;background:var(--bg);box-shadow:inset -1px 0 0 var(--line)}
+.scroll thead th:first-child{z-index:2}
+#panel .scroll th:first-child,#panel .scroll td:first-child{background:var(--card)}
+@media(max-width:600px){.scroll th:first-child,.scroll td:first-child{min-width:104px;max-width:136px}}
+.kv{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px 12px;font-size:14px}
+.kv span:nth-child(2n){font-weight:600;text-align:right}
+.kv3{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:3px 10px;font-size:14px}
+.kv3 span:nth-child(3n+2){font-weight:600;text-align:right}.kv3 span:nth-child(3n){color:var(--mute);text-align:right}
+.kv3 .hd{color:var(--mute);font-weight:600}
+.bars{display:grid;grid-template-columns:44px minmax(0,1fr) 62px;gap:4px 8px;align-items:center;font-size:13px}
+.bar{position:relative;height:12px;background:light-dark(#efe6de,#3a2e29);border-radius:3px}
+.bar::after{content:'';position:absolute;left:50%;top:-2px;bottom:-2px;border-left:1px solid var(--mute)}
+.bar i{position:absolute;top:0;bottom:0;border-radius:2px}
+.cur{font-weight:800}
+.comp{border:1px solid var(--line);border-radius:8px;padding:8px 10px;margin:6px 0;font-size:14px}
+.comp b{font-size:15px}
+.comp .fl{font-size:12px;color:var(--mute)}
+.mtr{margin:8px 0 12px}
+.mtr .hl{font-size:15px;margin:4px 0}
+.pin{width:28px;height:28px;border-radius:50%;background:#1a1817;color:#fff;font:800 13px/24px "Libre Franklin",sans-serif;text-align:center;border:2px solid #fff;box-shadow:0 1px 4px #0006}
+.pin.on{background:#990f3d}
+.tp{width:22px;height:22px;border-radius:50%;color:#fff;font:800 11px/18px "Libre Franklin",sans-serif;text-align:center;border:2px solid #fff;box-shadow:0 1px 4px #0007}
+.tleg{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:6px;font-size:13px;color:var(--mute)}.tleg i{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:5px;vertical-align:-1px;border:1.5px solid #fff;box-shadow:0 0 0 1px #0004}
+#tpbtn[aria-pressed=true]{border-color:var(--teal);color:var(--teal)}#tpbtn[aria-pressed=false]{opacity:.6}
+.cpin{width:20px;height:20px;border-radius:50%;background:#fff;color:#990f3d;font:800 11px/16px "Libre Franklin",sans-serif;text-align:center;border:2px solid #990f3d}
+.sh{font:700 11px/1 "Libre Franklin",sans-serif;padding:3px 5px;border-radius:4px;white-space:nowrap;box-shadow:0 0 0 1.5px #fff;transform:translate(-50%,-50%);display:inline-block;pointer-events:none}
+#rdbtn[aria-pressed=true]{border-color:var(--teal);color:var(--teal)}#rdbtn[aria-pressed=false]{opacity:.6}
+.sc{width:18px;height:18px;border-radius:4px;background:#fff;color:#22313f;border:2px solid #22313f;font:800 10px/14px "Libre Franklin",sans-serif;text-align:center;box-shadow:0 1px 3px #0005;box-sizing:border-box}
+.sc.hl{width:24px;height:24px;background:#f5c400;color:#1a1817;border-color:#1a1817;font-size:12px;line-height:20px;box-shadow:0 0 0 2px #fff,0 1px 5px #0008}
+.zs .sc:not(.hl){width:10px;height:10px;font-size:0;border-width:1.5px}
+#scbtn[aria-pressed=true]{border-color:var(--teal);color:var(--teal)}#scbtn[aria-pressed=false]{opacity:.6}
+.tleg i.sq{border-radius:3px;background:#fff;border:2px solid #22313f;box-shadow:none}.tleg i.sq.hl{background:#f5c400;border-color:#1a1817}
+.scbar{display:flex;height:10px;border-radius:3px;overflow:hidden;margin:6px 0 4px}.scbar span{display:block;height:100%}
+.sct{width:100%;border-collapse:collapse;font-size:12px;margin-top:2px}.sct td{padding:1px 0}.sct td:last-child{text-align:right;font-variant-numeric:tabular-nums}.sct i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+.sh.i{background:#1d4f9c;color:#fff;border-top:3px solid #c8102e}.sh.u{background:#fff;color:#1a1817;border:1.5px solid #1a1817}.sh.s{background:#fff;color:#1a1817;border:1.5px solid #1a1817;border-radius:10px}
+.town{color:#1a1817;font:600 12px "Libre Franklin",sans-serif;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 3px #fff;white-space:nowrap}
+.me-acc{pointer-events:none}
+#followbtn[hidden]{display:none}
+.me-dot{width:16px;height:16px;border-radius:50%;background:#2f82e0;border:3px solid #fff;box-shadow:0 0 0 2px #2f82e0}
+.leaflet-popup-content{margin:10px 12px;font:14px/1.4 "Libre Franklin",sans-serif;color:#1a1817;min-width:200px}
+.leaflet-popup-content .pv{font-size:22px;font-weight:800;color:#0d7680;line-height:1.1}
+.leaflet-popup-content .pl{color:#5b524e;font-size:12px}
+.leaflet-popup-content button{font:600 15px "Libre Franklin",sans-serif;min-height:40px;border-radius:20px;border:1px solid #0d7680;background:#0d7680;color:#fff;padding:0 12px;margin-top:8px;cursor:pointer;width:100%}
+.leaflet-popup-content button.alt{background:#fff;color:#0d7680}
+.dir{display:flex;gap:12px;flex-wrap:wrap;margin:8px 0 0;font-size:14px}.dir a{color:#0d7680;font-weight:600}
+#locbox{background:var(--panel,rgba(13,118,128,.08));border-radius:10px;padding:10px;margin:0 0 8px}#locbox p{margin:0 0 8px;font-size:14px}#locbox .row{display:flex;gap:8px;flex-wrap:wrap}#locin{flex:1 1 200px;font-size:16px;min-height:44px;padding:0 10px;border:1px solid #8a817c;border-radius:8px}
+#nb tbody tr{cursor:pointer}
+#nb tbody tr:hover td:first-child{color:var(--teal)}
+.notes{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px}
+.notes div{background:var(--card);border-radius:10px;padding:14px;border:1px solid var(--line)}
+.notes b{font-size:16px}
+.notes p{font-size:14px;margin:6px 0 0}
+#status{color:var(--mute);font-size:14px;margin:4px 0 0}
+a{color:var(--teal)}
+.places{font-size:14px;margin:4px 0 10px;padding-left:20px}
+svg text{font-family:"Libre Franklin",sans-serif}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<header class="band"><div class="wrap">
+<h1>Your 15 Triangle neighborhoods on one map</h1>
+<p class="lede">Pick what to shade from the menu. Tap a numbered pin for that neighborhood's full write-up, or tap anywhere on the map for the numbers at that spot.</p>
+</div></header>
+
+<section class="band" id="mapband" style="padding-top:0"><div class="wrap">
+<div class="ctl">
+<select id="layer" aria-label="What to shade on the map"></select>
+<button type="button" class="b" id="nbbtn">Neighborhoods</button>
+<button type="button" class="b" id="rdbtn" aria-pressed="true">Highways</button>
+<button type="button" class="b" id="tpbtn" aria-pressed="true">Trip spots</button>
+<button type="button" class="b" id="scbtn" aria-pressed="true">Schools</button>
+<button type="button" class="b" id="locbtn" aria-pressed="false">Show my location</button>
+<button type="button" class="b" id="followbtn" hidden>Re-center on me</button>
+</div>
+<div id="locbox" hidden><p id="locmsg"></p><div class="row"><input id="locin" type="text" inputmode="decimal" autocomplete="off" placeholder="35.8383, -78.6431 or a Maps link" aria-label="Your location from Apple or Google Maps"><button type="button" class="b" id="locgo">Show me</button><button type="button" class="b" id="locx">Close</button></div></div>
+<div class="ctl"><div class="seg" id="yrs" role="group" aria-label="Year"></div></div>
+<div class="grid">
+<div>
+<div id="map" role="application" aria-label="Map of the Raleigh–Durham area. Tap a spot for its numbers or a numbered pin for a neighborhood write-up."></div>
+<div class="legend" id="legend"></div>
+<div class="tleg" id="tripleg"></div>
+<div class="tleg" id="scleg" hidden></div>
+<p id="status">Loading map data…</p>
+</div>
+<aside id="panel" aria-live="polite"><h3>Tap a numbered pin</h3><p class="sub">You'll get that neighborhood's full write-up from the profiles: overview, pros and cons, commute, schools, crime and the other map metrics, market, taxes, homes for sale, places to go, neighbors and voting history.</p></aside>
+</div>
+</div></section>
+
+<section class="band" id="listband"><div class="wrap">
+<h2>The 15 at a glance</h2>
+<p class="sub">Tap a row to open that neighborhood. Values come from the profiles: elementary percentile is the zoned school's NC percentile, value is Zillow's typical home value for October 2026 [est.], tax is the combined rate per $100, commute is the morning drive to 300 Blackwell.</p>
+<div class="scroll"><table id="nb"><thead></thead><tbody></tbody></table></div>
+</div></section>
+
+<section class="band"><div class="wrap">
+<h2>How to read the map</h2>
+<div class="notes" id="notes"></div>
+</div></section>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const n0=v=>Math.round(v).toLocaleString('en-US');
+const money=v=>v==null||isNaN(v)?'n/a':v>=1e6?'$'+(v/1e6).toFixed(2)+'M':'$'+Math.round(v/1000)+'K';
+
+/* ---------- block-group layers from the profiles ---------- */
+const HVBR=[300000,500000,700000,900000,1100000,1300000],HVPAL=['#d7e9fc','#a9cff6','#74b1ee','#3f8fe0','#2470c8','#1653a0','#0b3470'];
+const BLU=['#d6e8fb','#8fbff0','#3f8fe0','#1d5fb0','#0e3d7e'];
+const GRN=['#e3f2dc','#a3d697','#55b061','#1f7f3d','#0b4a24'];
+const RED=['#fde3dd','#f6a49b','#e5615a','#b02a2b','#691112'];
+const RACE=[10,25,50,75];
+const BGL=[
+ {k:'es',l:'Elementary school score (NC percentile)',f:'pc',br:[36.08,55.02,73.71,86.65],pal:GRN,m:'schools',
+  n:"Each block group takes the NC percentile of its zoned elementary school (2025–26 grade-level proficiency), on the profiles' fixed Triangle-wide breaks. Higher is better. Blank areas had no score in the profile data, mostly Orange County Schools and areas outside the four profiled counties."},
+ {k:'cr',l:'Reported crime per 1,000 residents',f:'d1',br:[16.03,31.08,51.76,91.23],pal:RED,m:'crime',
+  n:"Violent plus property incidents reported to Raleigh, Durham and Chapel Hill police over 24 months (Dec 2024 to Nov 2026), per 1,000 residents. Blank where no police incident data was mapped, including all of Cary, which publishes none (the Cary, Morrisville and Apex profiles use town-wide FBI rates instead). Per-resident rates overstate risk where few people live, such as commercial areas."},
+ {k:'hv',l:'Median home value (owner estimate)',f:'usd',br:HVBR,pal:HVPAL,m:'home_value',n:"Census ACS 2020–24 median owner-reported home value: a survey answer, not a sale price."},
+ {k:'inc',l:'Median household income',f:'usd',br:[65257,87891,114868,150806],pal:BLU,m:'income',n:'Census ACS 2020–24 median household income.'},
+ {k:'ba',l:"Bachelor's degree or more (adults 25+)",f:'p',br:[34.1,52.0,64.9,76.5],pal:BLU,m:'ba_plus',n:"Census ACS 2020–24 share of adults 25 and older with a bachelor's degree or higher."},
+ {k:'age',l:'Median age',f:'d1',br:[32.1,36.9,41.4,47.7],pal:BLU,m:'age',n:'Census ACS 2020–24 median age of residents.'},
+ {k:'wh',l:'White (non-Hispanic) share',f:'p',br:RACE,pal:BLU,m:'race',n:'Census ACS 2020–24. Shown for context only, as in the profiles; not part of any neighborhood score.'},
+ {k:'bl',l:'Black (non-Hispanic) share',f:'p',br:RACE,pal:BLU,m:'race',n:'Census ACS 2020–24. Shown for context only, as in the profiles.'},
+ {k:'hi',l:'Hispanic or Latino share',f:'p',br:RACE,pal:BLU,m:'race',n:'Census ACS 2020–24. Shown for context only, as in the profiles.'},
+ {k:'as',l:'Asian (non-Hispanic) share',f:'p',br:RACE,pal:BLU,m:'race',n:'Census ACS 2020–24. Shown for context only, as in the profiles.'}];
+const BGK=Object.fromEntries(BGL.map(x=>[x.k,x]));
+const fv=(v,f)=>v==null||isNaN(v)?'n/a':f==='usd'?(v>=250001&&v<250002?'$250,000+':v>=2000001?'$2,000,000+':'$'+n0(v)):f==='p'?v.toFixed(0)+'%':f==='pc'?Math.round(v)+(Math.round(v)%10===1&&Math.round(v)!==11?'st':Math.round(v)%10===2&&Math.round(v)!==12?'nd':Math.round(v)%10===3&&Math.round(v)!==13?'rd':'th'):f==='d1'?v.toFixed(1):String(v);
+const usdk=v=>v>=1e6?'$'+(+(v/1e6).toFixed(2))+'M':'$'+Math.round(v/1000)+'k';
+const fs=(v,f)=>f==='usd'?usdk(v):f==='pc'?String(Math.round(v)):fv(v,f);
+
+/* ---------- presidential vote ---------- */
+const YEARS=[1992,1996,2000,2004,2008,2012,2016,2020,2024];
+const WIN={1992:'Clinton–Bush',1996:'Clinton–Dole',2000:'Gore–Bush',2004:'Kerry–Bush',2008:'Obama–McCain',2012:'Obama–Romney',2016:'Clinton–Trump',2020:'Biden–Trump',2024:'Harris–Trump'};
+const COV={
+1992:'Wake: precinct results from the Wake County canvass. About 8,900 absentee and other ballots (4.3%) were counted countywide only, so they aren\'t in the shading. The other six counties: whole-county results, since no 1992 precinct file exists.',
+1996:'Wake: precinct results from the Wake County canvass. About 10,700 absentee, early and provisional ballots (4.8%) were counted countywide only. Other six counties: whole-county results.',
+2000:'All counties at precinct level except Chatham, whose 2000 precincts don\'t match later maps (whole-county result shown). Absentee and early votes were reported countywide and aren\'t in the shading. Share of each county\'s votes left out: Wake 13%, Johnston 8%, Franklin 12%, Durham 1%, Orange 19%, Person 18%.',
+2004:'Early and absentee votes were reported countywide and were spread to precincts by estimate, using each precinct\'s list of early and absentee voters by party (unaffiliated split 45/45/10). Estimated share of each county\'s votes: Wake 31%, Johnston 21%, Franklin 24%, Durham 46%, Orange 52%, Person 53%. Chatham: whole-county result.',
+2008:'Early votes placed in home precincts. Wake on 2012 lines, other counties on 2006 lines. Four Wake precincts split later; their votes cover the later pieces.',
+2012:'Early votes placed in home precincts. Wake and Johnston on 2006 lines; other counties on 2012 lines. Ten new Wake precincts are drawn on the 2006 shapes they came from.',
+2016:'Early votes placed in home precincts, 2016 precinct lines, every vote matched.',
+2020:'Early votes placed in home precincts, 2020 lines. The state adds small random noise to these files for ballot secrecy.',
+2024:'Early votes placed in home precincts, July 2024 lines. Same small noise as 2020.'};
+const SV=[[224,67,79],[154,91,196],[63,125,232]];
+const vcol=m=>{if(m==null||isNaN(m))return '#cfc6c0';let t=(Math.max(-.6,Math.min(.6,m))+.6)/1.2;const [a,b,u]=t<.5?[SV[0],SV[1],t*2]:[SV[1],SV[2],(t-.5)*2];return `rgb(${a.map((v,i)=>Math.round(v+(b[i]-v)*u)).join(',')})`};
+const vlab=m=>m==null||isNaN(m)?'n/a':(m>=0?'D+':'R+')+Math.abs(m*100).toFixed(1);
+const mg=p=>p.d+p.r>0?(p.d-p.r)/(p.d+p.r):null;
+
+/* ---------- census tract metrics (from the demographics map) ---------- */
+const G='Population and growth',P='People',H='Households',I='Income',W='Education and work',HS='Housing';
+const METRICS=[
+ {k:'pop',l:'Population (count)',g:G,f:'int'},{k:'dens',l:'Population density (people per sq mi)',g:G,f:'int'},{k:'growth',l:'Population growth',g:G,f:'gr'},
+ {k:'med_age',l:'Median age',g:P,f:'yrs'},{k:'u18',l:'Under 18',g:P,f:'pct'},{k:'a18_24',l:'Age 18–24',g:P,f:'pct'},{k:'a25_44',l:'Age 25–44',g:P,f:'pct'},{k:'a45_64',l:'Age 45–64',g:P,f:'pct'},{k:'o65',l:'65 and older',g:P,f:'pct'},
+ {k:'white',l:'White (non-Hispanic)',g:P,f:'pct'},{k:'black',l:'Black (non-Hispanic)',g:P,f:'pct'},{k:'asian',l:'Asian (non-Hispanic)',g:P,f:'pct'},{k:'hisp',l:'Hispanic or Latino',g:P,f:'pct'},
+ {k:'hhsize',l:'Average household size',g:H,f:'d2'},{k:'family',l:'Family households',g:H,f:'pct'},{k:'married',l:'Married-couple households',g:H,f:'pct'},{k:'alone',l:'People living alone',g:H,f:'pct'},
+ {k:'hh_kids',l:'Households with kids under 18',g:H,f:'pct'},{k:'married_kids',l:'Married couples with kids under 18',g:H,f:'pct'},
+ {k:'medhhi',l:'Median household income',g:I,f:'usd'},{k:'meanhhi',l:'Mean household income',g:I,f:'usd'},{k:'pci',l:'Per-capita income',g:I,f:'usd'},
+ {k:'inc_u50',l:'Households under $50k',g:I,f:'pct'},{k:'inc100',l:'Households $100k+',g:I,f:'pct'},{k:'inc150',l:'Households $150k+',g:I,f:'pct'},{k:'inc200',l:'Households $200k+',g:I,f:'pct'},{k:'poverty',l:'Poverty rate',g:I,f:'pct'},
+ {k:'hs_plus',l:'High school or more (25+)',g:W,f:'pct'},{k:'ba_plus',l:"Bachelor's or more (25+)",g:W,f:'pct'},{k:'grad',l:'Graduate degree (25+)',g:W,f:'pct'},
+ {k:'lfpr',l:'In the labor force (16+)',g:W,f:'pct'},{k:'unemp',l:'Unemployment rate',g:W,f:'pct'},{k:'commute',l:'Average commute',g:W,f:'min'},
+ {k:'owner',l:'Owner-occupied homes',g:HS,f:'pct'},{k:'vacancy',l:'Vacant housing units',g:HS,f:'pct'},{k:'homeval',l:'Median home value',g:HS,f:'usd'},{k:'rent',l:'Median gross rent',g:HS,f:'usd'},
+ {k:'yrbuilt',l:'Median year built',g:HS,f:'yr'},{k:'val_to_inc',l:'Home value to income',g:HS,f:'x'},{k:'rent_to_inc',l:'Yearly rent to income',g:HS,f:'pct'}];
+const MK=Object.fromEntries(METRICS.map(m=>[m.k,m]));
+const POPY=[['2010','2010 census'],['2020','2020 census'],['2024','2020–24 survey']];
+const GRY=[['2020','2010 → 2020'],['2024','2020 → 2020–24']];
+const TOP={medhhi:250001,homeval:2000001,rent:3501};
+const SEQ=['#cce3fd','#9dc8f7','#6aabf1','#338ced','#2370cd','#1757ac','#0e3d7e'];
+const DIV=['#a3201f','#e04a4b','#f29895','#dcdcdc','#84b9f3','#2f82e0','#0e3d7e'];
+const GBRK={'2020':[-.2,-.1,-.03,.03,.15,.4],'2024':[-.1,-.05,-.02,.02,.05,.15]};
+function tf(v,f,k){if(v==null||isNaN(v))return 'n/a';
+ if(k&&TOP[k]&&v>=TOP[k])return '$'+n0(TOP[k]-1)+'+';
+ switch(f){case 'int':return n0(v);case 'pct':return (v*100).toFixed(1)+'%';case 'usd':return '$'+n0(v);case 'yrs':return v.toFixed(1);case 'd2':return v.toFixed(2);
+ case 'yr':return String(Math.round(v));case 'min':return v.toFixed(1)+' min';case 'x':return v.toFixed(1)+'×';case 'gr':return (v>=0?'+':'')+(v*100).toFixed(1)+'%';}return String(v)}
+const tshort=(v,f)=>f==='usd'?(v>=1e6?'$'+(+(v/1e6).toFixed(2))+'M':'$'+Math.round(v/1000)+'k'):f==='int'?(v>=1000?(v/1000).toFixed(1)+'k':String(Math.round(v))):tf(v,f);
+const ann=(g,y)=>g==null?null:Math.pow(1+g,1/y)-1;
+
+const TOWNS=[['Raleigh',35.7796,-78.6382],['Durham',35.994,-78.8986],['Chapel Hill',35.9132,-79.0558],['Cary',35.7915,-78.7811],['Apex',35.7327,-78.8503],['Wake Forest',35.9799,-78.5097],['Garner',35.7113,-78.6142],['Smithfield',35.5085,-78.3394],['Louisburg',36.099,-78.3011],['Roxboro',36.3938,-78.9829],['Pittsboro',35.7202,-79.1772],['Hillsborough',36.0754,-79.0997],['Holly Springs',35.6513,-78.8336],['Fuquay-Varina',35.5843,-78.8],['Clayton',35.6507,-78.4564],['Knightdale',35.7877,-78.4806],['Morrisville',35.8235,-78.8256]];
+
+/* ---------- geometry helpers ---------- */
+function bboxOf(g){let b=[1e9,1e9,-1e9,-1e9];const w=c=>{if(typeof c[0]==='number'){b[0]=Math.min(b[0],c[0]);b[1]=Math.min(b[1],c[1]);b[2]=Math.max(b[2],c[0]);b[3]=Math.max(b[3],c[1])}else c.forEach(w)};w(g.coordinates);return b}
+function inRing(x,y,r){let s=false;for(let i=0,j=r.length-1;i<r.length;j=i++){const [xi,yi]=r[i],[xj,yj]=r[j];if(((yi>y)!==(yj>y))&&(x<(xj-xi)*(y-yi)/(yj-yi)+xi))s=!s}return s}
+function inPoly(x,y,p){if(!inRing(x,y,p[0]))return false;for(let k=1;k<p.length;k++)if(inRing(x,y,p[k]))return false;return true}
+function hit(fs,lng,lat){if(!fs)return null;for(const f of fs){const b=f.bb;if(lng<b[0]||lng>b[2]||lat<b[1]||lat>b[3])continue;const g=f.geometry;if(!g)continue;const ps=g.type==='Polygon'?[g.coordinates]:g.coordinates;if(ps.some(p=>inPoly(lng,lat,p)))return f}return null}
+const prep=fc=>{fc.features.forEach(f=>{if(f.geometry)f.bb=bboxOf(f.geometry)});return fc.features};
+async function getJSON(u){const r=await fetch(u);if(!r.ok)throw new Error(u);return r.json()}
+const topo=t=>topojson.feature(t,t.objects[Object.keys(t.objects)[0]]);
+
+/* ---------- state ---------- */
+let PR=[],BG=[],TR=null,UN=null,META=null,NBF=[],VOTE={};
+/* ---------- trip spots: add a place by adding one line here ----------
+   c: 'hotel', 'food' or 'other'   n: name   w: when (optional)   a: address   ll: [latitude, longitude]   note: optional */
+const TRIP_CATS={hotel:{l:'Hotel',col:'#6b3fa0',t:'H'},food:{l:'Food and drinks',col:'#d9620b',t:'F'},other:{l:'Other places',col:'#1f8a3b',t:'•'}};
+const TRIP=[
+ {c:'hotel',n:'AC Hotel Raleigh North Hills',w:'Fri Dec 18 to Sun Dec 20',a:'101 Park at North Hills St, Raleigh',ll:[35.8382,-78.6403]},
+ {c:'food',n:'Players Retreat',w:'Fri Dec 18, college football game at 8 PM',a:'105 Oberlin Rd, Raleigh',ll:[35.7862,-78.6615]},
+ {c:'food',n:"Lilly's Pizza",w:'Fri Dec 18, dinner (walk-in)',a:'1813 Glenwood Ave, Raleigh',ll:[35.8050,-78.6467]},
+ {c:'food',n:'The Third Place',w:'Sat Dec 19, breakfast around 8 AM (counter service)',a:'1811 Glenwood Ave, Raleigh',ll:[35.8052,-78.6463],note:"Next door to Lilly's Pizza; the dot is nudged so both show."},
+ {c:'food',n:'SAAP',w:'Sat Dec 19, lunch at 12:45 PM (reserved)',a:'370 S Walker St, Cary',ll:[35.7835,-78.7789]},
+ {c:'food',n:'Alley Twenty Six',w:'Sat Dec 19, happy hour option (walk-in)',a:'320 E Chapel Hill St, Durham',ll:[35.9968,-78.9005]},
+ {c:'food',n:'The Roof at The Durham',w:'Sat Dec 19, happy hour option (walk-in)',a:'315 E Chapel Hill St, Durham',ll:[35.9970,-78.9009]},
+ {c:'food',n:'Kingfisher',w:'Sat Dec 19, happy hour option (walk-in)',a:'321 E Chapel Hill St, Durham',ll:[35.9967,-78.9012],note:'In the basement of The Durham hotel; the dot is nudged so both show.'},
+ {c:'food',n:'Bar Virgile',w:'Sat Dec 19, happy hour option (walk-in)',a:'105 S Mangum St, Durham',ll:[35.9947,-78.9008]},
+ {c:'food',n:'Fullsteam Public House',w:'Sat Dec 19, happy hour option (walk-in)',a:'320 Blackwell St, Durham (American Tobacco Campus)',ll:[35.9938,-78.9046]},
+ {c:'food',n:'Ajja',w:'Sat Dec 19, dinner at 8:15 PM (reserved, bar seating)',a:'209 Bickett Blvd, Raleigh',ll:[35.8005,-78.6390]},
+ {c:'food',n:'Another Broken Egg Cafe',w:'Sun Dec 20, breakfast at 8:30 AM (join the waitlist on arrival)',a:'160 Park at North Hills St, Raleigh',ll:[35.8367,-78.6384]},
+];
+let tripLayer=null,tripOn=true;
+function drawTrip(){if(tripLayer)map.removeLayer(tripLayer);tripLayer=null;
+ $('tripleg').innerHTML=Object.entries(TRIP_CATS).map(([k,v])=>`<span><i style="background:${v.col}"></i>${esc(v.l)}${TRIP.some(x=>x.c===k)?'':' (none yet)'}</span>`).join('');
+ if(!tripOn)return;
+ tripLayer=L.layerGroup(TRIP.map(x=>{const k=TRIP_CATS[x.c]||TRIP_CATS.other;
+  return L.marker(x.ll,{icon:L.divIcon({className:'',html:`<div class="tp" style="background:${k.col}">${esc(k.t)}</div>`,iconSize:[22,22],iconAnchor:[11,11]}),title:x.n,alt:x.n,zIndexOffset:1500})
+   .bindPopup(`<div style="font-weight:800;font-size:15px">${esc(x.n)}</div><div class="pl" style="color:${k.col};font-weight:700">${esc(k.l)}</div>${x.w?`<div style="margin-top:4px">${esc(x.w)}</div>`:''}${x.a?`<div class="pl">${esc(x.a)}</div>`:''}${x.note?`<div class="pl">${esc(x.note)}</div>`:''}`+dirLinks(x.ll[0],x.ll[1]),{maxWidth:280})})).addTo(map)}
+$('tpbtn').addEventListener('click',()=>{tripOn=!tripOn;$('tpbtn').setAttribute('aria-pressed',tripOn);drawTrip()});
+let roadLayer=null,RD=null,shieldLayer=null,roadsOn=true;
+let mode='bg',key='es',yr='2020',vyear=2024,layer=null,nbLayer=null,ctyLayer=null,selNb=null,compLayer=null,meMarker=null,spotMarker=null,breaks=null;
+const map=L.map('map',{preferCanvas:true,zoomSnap:.5,attributionControl:false}).setView([35.86,-78.78],9.5);
+const canvas=L.canvas({padding:.3});
+
+/* ---------- elementary schools ---------- */
+let SC=null,scLayer=null,scOn=true;
+const SCRACE=[['White','#7a8ea3'],['Black','#c2703d'],['Hispanic','#d9b23d'],['Asian','#5aa37a'],['Two or more','#9a6fb0'],['American Indian','#888'],['Pacific Islander','#bbb']];
+const GROW={Exceeded:'exceeded expected growth',Met:'met expected growth',NotMet:'did not meet expected growth'};
+function pctTxt(v){return v==null?'':typeof v==='string'?v+'%':(Math.round(v*10)/10)+'%'}
+function schoolPop(o){
+ let h=`<div style="font-weight:800;font-size:15px">${esc(o.n)}</div><div class="pl">${o.ch?'Charter school, no attendance zone':esc(o.d)} · grades ${esc(o.g.split('-').map(x=>x==='PK'?'Pre-K':x==='KG'?'K':String(+x)).join(' to '))}</div>`;
+ if(o.sg){h+=`<div style="margin-top:6px"><b style="font-size:16px">NC grade ${esc(o.sg)}</b>${o.ss!=null?` · score ${esc(String(o.ss))} of 100`:''}</div>`;
+  const bits=[];if(o.glp!=null)bits.push(`${pctTxt(o.glp)} of students at grade level`);if(o.gr&&GROW[o.gr])bits.push(GROW[o.gr]);
+  if(o.pc!=null)bits.push(`NC percentile ${Math.round(typeof o.pc==='string'?parseFloat(o.pc):o.pc)} among ${o.lvl==='elementary'?'elementary schools':'high schools (school-wide score)'}`);
+  if(bits.length)h+=`<div class="pl" style="color:#1a1817;font-size:13px">${bits.map(esc).join('<br>')}</div>`;
+  h+=`<div class="pl">State school report card data (labeled 2025–26), same source as the profile school scores.</div>`}
+ else h+=`<div class="pl" style="margin-top:6px">No state score available.</div>`;
+ if(o.en){const tot=o.en,r=o.r||[];
+  h+=`<div style="margin-top:8px"><b>${tot.toLocaleString()} students</b> <span class="pl">(2023–24, federal count)</span></div>`;
+  h+='<div class="scbar">'+SCRACE.map(([n,c],i)=>r[i]?`<span style="width:${r[i]/tot*100}%;background:${c}" title="${n}"></span>`:'').join('')+'</div>';
+  h+='<table class="sct">'+SCRACE.map(([n,c],i)=>{if(i>=5&&!r[i])return'';const v=r[i]||0;return `<tr><td><i style="background:${c}"></i>${n}</td><td>${Math.round(v/tot*100)}% · ${v}</td></tr>`}).join('')+'</table>'}
+ else h+=`<div class="pl" style="margin-top:8px">Enrollment and demographics aren't in the federal 2023–24 count, likely because the school opened after it.</div>`;
+ return h+dirLinks(o.la,o.lo)}
+function scIcon(o){const t=o.sg&&o.sg.length===1?o.sg:'';return L.divIcon({className:'',html:`<div class="sc${o.hl?' hl':''}">${t}</div>`,iconSize:o.hl?[24,24]:[18,18],iconAnchor:o.hl?[12,12]:[9,9],popupAnchor:[0,-8]})}
+function drawSchools(){if(scLayer){map.removeLayer(scLayer);scLayer=null}
+ if(!SC)return;$('scleg').hidden=!scOn;
+ $('scleg').innerHTML=`<span><i class="sq hl"></i>Joyner, Root, Underwood</span><span><i class="sq"></i>Other elementary schools (letter is the NC grade)</span>`;
+ if(!scOn)return;
+ scLayer=L.layerGroup(SC.map(o=>L.marker([o.la,o.lo],{icon:scIcon(o),title:o.n,alt:o.n,zIndexOffset:o.hl?1200:400}).bindPopup(()=>schoolPop(o),{maxWidth:290}))).addTo(map)}
+function scZoom(){$('map').classList.toggle('zs',map.getZoom()<11)}
+map.on('zoomend',scZoom);scZoom();
+async function loadSchools(){try{SC=(await getJSON('data/schools.json')).schools}catch(e){$('scbtn').hidden=true;return}drawSchools()}
+$('scbtn').addEventListener('click',()=>{scOn=!scOn;$('scbtn').setAttribute('aria-pressed',scOn);drawSchools()});
+
+/* layer menu */
+$('layer').innerHTML=`<optgroup label="From the neighborhood profiles (block groups)">${BGL.map(x=>`<option value="bg:${x.k}">${esc(x.l)}</option>`).join('')}</optgroup>`+
+ `<optgroup label="Politics"><option value="vote">Presidential vote margin by precinct</option></optgroup>`+
+ [...new Set(METRICS.map(m=>m.g))].map(g=>`<optgroup label="Census tracts: ${esc(g)}">${METRICS.filter(m=>m.g===g).map(m=>`<option value="tr:${m.k}">${esc(m.l)}</option>`).join('')}</optgroup>`).join('');
+
+/* ---------- value and color for the current layer ---------- */
+function bgVal(p,k){if(k==='cr'&&p.cs==='Cary')return null;return p[k]}
+function trVal(p){if(key==='pop')return yr==='2010'?p.pop2010:yr==='2020'?p.pop2020:p.pop2024;
+ if(key==='dens')return yr==='2010'?p.dens2010:yr==='2020'?p.dens2020:p.dens2024;
+ if(key==='growth')return yr==='2020'?p.g2020:p.g2024;return p[key]}
+const useUnits=()=>mode==='tr'&&((key==='pop'||key==='dens')&&yr==='2010'||key==='growth'&&yr==='2020');
+function quant(vals,n){vals=vals.filter(v=>v!=null&&!isNaN(v)).sort((a,b)=>a-b);const out=[];for(let i=1;i<n;i++)out.push(vals[Math.floor(i*vals.length/n)]);return out}
+function cls(v,br,pal){if(v==null||isNaN(v))return null;let i=0;while(i<br.length&&v>=br[i])i++;return pal[i]}
+function styleFor(f){const p=f.properties;let c=null;
+ if(mode==='bg'){const L_=BGK[key];c=cls(bgVal(p,key),L_.br,L_.pal)}
+ else if(mode==='tr'){c=cls(trVal(p),breaks,key==='growth'?DIV:SEQ)}
+ else{const cty=p.k==='county';return {renderer:canvas,fillColor:vcol(p.m),fillOpacity:cty?.5:.8,color:cty?'#ffffff':'#ffffff',weight:cty?1.4:.4,dashArray:cty?'6 5':null}}
+ return {renderer:canvas,fillColor:c||'#ffffff',fillOpacity:c?.85:.6,color:c?'#ffffff':'#c9bfb8',weight:c?.4:.5,dashArray:c?null:'3 3'}}
+
+async function draw(){
+ $('status').textContent='Loading…';
+ let feats;
+ try{
+  if(mode==='bg')feats=BG;
+  else if(mode==='tr'){await loadTracts();feats=useUnits()?UN:TR;
+   breaks=key==='growth'?GBRK[yr]:key==='homeval'?HVBR:quant(TR.map(f=>key==='pop'?f.properties.pop2020:key==='dens'?f.properties.dens2020:f.properties[key]),7)}
+  else feats=await loadVote(vyear);
+ }catch(e){$('status').textContent='That layer failed to load. Pick it again to retry.';return}
+ if(layer)map.removeLayer(layer);
+ layer=L.geoJSON({type:'FeatureCollection',features:feats},{style:styleFor,interactive:false}).addTo(map);
+ if(roadLayer)roadLayer.bringToFront();if(ctyLayer)ctyLayer.bringToFront();if(nbLayer)nbLayer.bringToFront();
+ years();legend();$('status').textContent='';
+}
+async function loadTracts(){if(TR)return;const [t,u]=await Promise.all([getJSON('data/tracts.json'),getJSON('data/units.json')]);TR=prep(t);UN=prep(u)}
+async function loadVote(y){if(VOTE[y])return VOTE[y];const t=await getJSON(`data/vote/y${y}.json`);const fs_=prep(topo(t));fs_.forEach(f=>f.properties.m=mg(f.properties));return VOTE[y]=fs_}
+
+function years(){
+ let h='';
+ if(mode==='vote')h=YEARS.map(y=>`<button type="button" data-y="${y}" aria-pressed="${y===vyear}">${y}</button>`).join('');
+ else if(mode==='tr'){const o=key==='growth'?GRY:(key==='pop'||key==='dens')?POPY:null;
+  if(o){if(!o.some(x=>x[0]===yr))yr='2020';h=o.map(([v,l])=>`<button type="button" data-y="${v}" aria-pressed="${v===yr}">${esc(l)}</button>`).join('')}
+  else h='<span class="chip">Census 2020–24 survey (estimate)</span>'}
+ else h='<span class="chip">'+(key==='es'?'Schools 2025–26':key==='cr'?'Police reports, Dec 2024 to Nov 2026':'Census 2020–24 survey (estimate)')+'</span>';
+ $('yrs').innerHTML=h;
+ const b=$('yrs').querySelector('[aria-pressed=true]');if(b)b.scrollIntoView({block:'nearest',inline:'center'});
+}
+function legend(){
+ let h='';
+ if(mode==='bg'){const x=BGK[key],br=x.br,lab=[];
+  for(let i=0;i<=br.length;i++)lab.push(i===0?'under '+fs(br[0],x.f):i===br.length?fs(br[i-1],x.f)+'+':fs(br[i-1],x.f)+'–'+fs(br[i],x.f));
+  h=`<div class="sw">${x.pal.map(c=>`<div style="background:${c}"></div>`).join('')}</div><div class="swl">${lab.map(l=>`<span>${esc(l)}</span>`).join('')}</div><p class="bm">${esc(x.l)}. ${esc(x.n)} Dashed white: no data.</p>`}
+ else if(mode==='vote'){h=`<div class="grad"></div><div class="gradl"><span>R+60</span><span>Even</span><span>D+60</span></div><p class="bm"><b>${vyear}: ${esc(WIN[vyear])}.</b> ${esc(COV[vyear])} Dashed outline: whole-county result only.</p>`}
+ else{const m=MK[key],pal=key==='growth'?DIV:SEQ,f=m.f;const lab=[];
+  for(let i=0;i<pal.length;i++){const lo=breaks[i-1],hi=breaks[i];lab.push(i===0?'under '+tshort(hi,f):i===pal.length-1?tshort(lo,f)+'+':tshort(lo,f)+'–'+tshort(hi,f))}
+  h=`<div class="sw">${pal.map(c=>`<div style="background:${c}"></div>`).join('')}</div><div class="swl">${lab.map(l=>`<span>${esc(l)}</span>`).join('')}</div>`;
+  const src=key==='pop'||key==='dens'?(yr==='2024'?'2020–24 survey estimate':yr+' census count'):key==='growth'?(yr==='2020'?'2010 census to 2020 census, on matched areas':'2020 census to the 2020–24 survey estimate'):'2020–24 survey estimate';
+  h+=`<p class="bm">${esc(m.l)} by census tract · ${esc(src)}${key==='growth'?'. Gray means roughly flat.':' · seven equal-sized groups of tracts'}. Dashed white: no estimate.</p>`}
+ h+=`<p class="bm">Black outlines and numbered pins are your 15 neighborhoods. Thick lines are county borders.</p>`;
+ $('legend').innerHTML=h}
+
+$('layer').addEventListener('change',e=>{const v=e.target.value;if(v==='vote'){mode='vote'}else{const [a,b]=v.split(':');mode=a;key=b}map.closePopup();draw()});
+$('yrs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(mode==='vote')vyear=+b.dataset.y;else yr=b.dataset.y;map.closePopup();draw()});
+function setLayer(v){$('layer').value=v;$('layer').dispatchEvent(new Event('change'))}
+
+/* ---------- tap a spot ---------- */
+function nbAt(lng,lat){const f=hit(NBF,lng,lat);return f?PR.find(p=>p.slug===f.properties.slug):null}
+function curReadout(lng,lat){
+ if(mode==='bg'){const f=hit(BG,lng,lat),x=BGK[key];if(!f)return {v:'n/a',l:x.l+' (outside the mapped block groups)'};const v=bgVal(f.properties,key);return {v:fv(v,x.f),l:x.l+' · block group '+f.properties.g}}
+ if(mode==='vote'){const f=hit(VOTE[vyear],lng,lat);if(!f)return {v:'n/a',l:vyear+' vote: no result here'};const p=f.properties,tot=p.d+p.r+p.o;
+  return {v:vlab(p.m),l:`${vyear} ${WIN[vyear]} · ${p.k==='county'?p.c+' County (whole county)':p.c+' precinct '+(p.n||p.s)} · ${n0(tot)} votes`,c:vcol(p.m)}}
+ const u=useUnits(),f=hit(u?UN:TR,lng,lat),m=MK[key];if(!f)return {v:'n/a',l:m.l+' (outside the seven counties)'};
+ return {v:tf(trVal(f.properties),m.f,key),l:m.l+(key==='pop'||key==='dens'?' · '+POPY.find(o=>o[0]===yr)[1]:key==='growth'?(yr==='2020'?' · 2010 to 2020':' · 2020 to 2020–24'):'')+' · '+(f.properties.name||'tract')}}
+function dirLinks(la,lo,label){const c=(+la).toFixed(5)+','+(+lo).toFixed(5);
+ return `<div class="dir"><a href="https://maps.apple.com/?daddr=${c}" target="_blank" rel="noopener">Directions in Apple Maps</a><a href="https://www.google.com/maps/dir/?api=1&amp;destination=${c}" target="_blank" rel="noopener">Google Maps</a></div>`}
+map.on('click',e=>{
+ const {lat,lng}=e.latlng,n=nbAt(lng,lat),r=curReadout(lng,lat);
+ let h='';if(n)h+=`<div style="font-weight:800;font-size:15px">${n.n}. ${esc(n.name)}</div>`;
+ h+=`<div class="pv"${r.c?` style="color:${r.c}"`:''}>${esc(r.v)}</div><div class="pl">${esc(r.l)}</div>`;
+ if(n)h+=`<button type="button" data-open="${esc(n.slug)}">Read the ${esc(n.short||n.name)} write-up</button>`;
+ h+=`<button type="button" class="alt" data-spot="${lat.toFixed(5)},${lng.toFixed(5)}">Everything at this spot</button>`+dirLinks(lat,lng);
+ L.popup({maxWidth:280,autoPanPadding:[20,20]}).setLatLng(e.latlng).setContent(h).openOn(map)});
+$('map').addEventListener('click',e=>{const b=e.target.closest('button[data-open],button[data-spot]');if(!b)return;
+ if(b.dataset.open){map.closePopup();openNb(b.dataset.open,true)}else{const [la,lo]=b.dataset.spot.split(',').map(Number);map.closePopup();spot(la,lo)}});
+
+function bgRows(p){return BGL.map(x=>{const v=bgVal(p,x.k);return `<span>${esc(x.l)}</span><span>${fv(v,x.f)}</span>`}).join('')}
+async function spot(lat,lng){
+ if(spotMarker)map.removeLayer(spotMarker);
+ spotMarker=L.circleMarker([lat,lng],{renderer:canvas,radius:7,color:'#fff',weight:2,fillColor:'#990f3d',fillOpacity:1}).addTo(map);
+ const el=$('panel');el.innerHTML='<h3>This spot</h3><p class="sub">Loading census tracts and every election…</p>';reveal();
+ try{await loadTracts();await Promise.all(YEARS.map(loadVote))}catch(e){el.innerHTML='<h3>This spot</h3><p class="sub">Some data failed to load. Try again.</p>';return}
+ const n=nbAt(lng,lat),bg=hit(BG,lng,lat),t=hit(TR,lng,lat),u=hit(UN,lng,lat);
+ let h=`<h3>${n?esc(n.n+'. '+n.name):'This spot'}</h3><p class="sub">${lat.toFixed(4)}, ${lng.toFixed(4)}${n?' · inside the neighborhood outline':''}</p>`;
+ if(n)h+=`<button type="button" class="b" data-open="${esc(n.slug)}">Read the ${esc(n.short||n.name)} write-up</button>`;
+ h+=`<p class="lab">Block group${bg?' '+esc(bg.properties.g):''}</p>`;
+ h+=bg?`<div class="kv">${bgRows(bg.properties)}<span>Population (ACS)</span><span>${n0(bg.properties.pop)}</span></div>`:'<p class="sub">Outside the four profiled counties’ block groups.</p>';
+ h+=`<p class="lab">Presidential vote here</p><div class="bars">`+YEARS.map(y=>{const g=hit(VOTE[y],lng,lat);
+  if(!g||g.properties.m==null)return `<span>${y}</span><div class="bar"></div><span>n/a</span>`;
+  const m=g.properties.m,w=Math.min(50,Math.abs(m)*50/.6);
+  return `<span>${y}</span><div class="bar"><i style="${m>=0?'left:50%':'right:50%'};width:${w}%;background:${vcol(m)}"></i></div><span>${vlab(m)}${g.properties.k==='county'?'*':''}</span>`}).join('')+`</div><p class="src">* whole-county result. Precinct each year: ${esc((()=>{const g=hit(VOTE[2024],lng,lat);return g?g.properties.c+' '+(g.properties.n||g.properties.s)+' (2024 lines)':'n/a'})())}.</p>`;
+ if(t){const p=t.properties,q=u?u.properties:null,b=META.bench,ck=p.county+' County';
+  h+=`<p class="lab">Census tract ${esc(p.name)}</p><p class="sub">${p.land_sqmi.toFixed(2)} sq mi · ${esc(p.county)} County</p>`;
+  h+=`<div class="scroll"><table><thead><tr><th></th><th>This tract</th><th>${esc(p.county)} Co.</th></tr></thead><tbody>
+  <tr><td>Pop. 2010 census</td><td>${q?n0(q.pop2010):'n/a'}${q&&q.tracts2020.length>1?'*':''}</td><td>${n0(b[ck][0])}</td></tr>
+  <tr><td>Pop. 2020 census</td><td>${n0(p.pop2020)}</td><td>${n0(b[ck][1])}</td></tr>
+  <tr><td>Pop. 2020–24 survey</td><td>${p.pop2024==null?'n/a':n0(p.pop2024)}</td><td>${n0(b[ck][2])}</td></tr>
+  <tr><td>Growth 2010→2020</td><td>${tf(q?q.g2020:null,'gr')}</td><td>${tf(b[ck][1]/b[ck][0]-1,'gr')}</td></tr>
+  <tr><td>Growth 2020→2020–24</td><td>${tf(p.g2024,'gr')}${p.g2024_in_moe?'†':''}</td><td>${tf(b[ck][2]/b[ck][1]-1,'gr')}</td></tr></tbody></table></div>`;
+  if(q&&q.tracts2020.length>1)h+=`<p class="src">* 2010 figure is for a matched area of ${q.tracts2020.length} of today's tracts.</p>`;
+  if(p.g2024_in_moe)h+=`<p class="src">† Inside the survey's margin of error.</p>`;
+  h+=`<div class="kv3"><span class="hd"></span><span class="hd" style="text-align:right">Tract</span><span class="hd">Triangle</span>`+
+   METRICS.filter(x=>!['pop','dens','growth'].includes(x.k)).map(x=>`<span>${esc(x.l)}</span><span>${tf(p[x.k],x.f,x.k)}</span><span>${META.area[x.k]!=null?tf(META.area[x.k],x.f):'·'}</span>`).join('')+`</div>`}
+ else h+='<p class="sub">Outside the seven counties covered by the census tract data.</p>';
+ el.innerHTML=h}
+$('panel').addEventListener('click',e=>{const b=e.target.closest('[data-open],[data-layer],[data-fly]');if(!b)return;
+ if(b.dataset.open)openNb(b.dataset.open,true);
+ else if(b.dataset.layer){setLayer(b.dataset.layer);$('mapband').scrollIntoView({behavior:'smooth'})}
+ else if(b.dataset.fly){const [la,lo]=b.dataset.fly.split(',').map(Number);map.setView([la,lo],16);$('mapband').scrollIntoView({behavior:'smooth'})}});
+function reveal(){if(window.innerWidth<1000)$('panel').scrollIntoView({behavior:'smooth',block:'start'});else $('panel').scrollTop=0}
+
+/* ---------- neighborhood write-up ---------- */
+function cell(hd,v){if(v==null||v==='')return '';if(typeof v!=='number')return esc(v);const h=String(hd||'');
+ if(/share/i.test(h)&&v>1.5)return Math.round(v)+'%';
+ if(/%|YoY|Sale-to-list/i.test(h)&&Math.abs(v)<=3)return (v*100).toFixed(1)+'%';
+ if(/\$|price|income|value|ZHVI|ZORI|rent/i.test(h))return '$'+n0(v);
+ if(/age|supply|percentile/i.test(h))return v.toFixed(1);
+ if(/population/i.test(h))return n0(v);
+ return Number.isInteger(v)?n0(v):v.toFixed(1)}
+function table(rows,hdIdx,subj){if(!rows||!rows.length)return '';const hd=rows[hdIdx];
+ return `<div class="scroll"><table><thead><tr>${hd.map(x=>`<th>${esc(x)}</th>`).join('')}</tr></thead><tbody>`+
+  rows.slice(hdIdx+1).filter(r=>r&&r.some(x=>x!=null&&x!=='')).map(r=>`<tr${subj&&String(r[0]).startsWith(subj)?' class="me"':''}>${r.map((x,i)=>`<td>${cell(hd[i],x)}</td>`).join('')}</tr>`).join('')+`</tbody></table></div>`}
+const lis=a=>a&&a.length?`<ul class="pc">${a.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:'';
+const src=s=>s?`<p class="src">${esc(s)}</p>`:'';
+function trendSVG(tr){if(!tr||!tr.rows||!tr.rows.length)return '';
+ const cols=tr.cols.slice(1),rows=tr.rows,W=340,Hh=170,pl=44,pr=8,pt=8,pb=22;const COL=['#0d7680','#990f3d','#e0a100','#7b5cc4','#8a817c'];
+ let lo=1e12,hi=0;rows.forEach(r=>r.slice(1).forEach(v=>{if(v!=null){lo=Math.min(lo,v);hi=Math.max(hi,v)}}));lo=Math.floor(lo/1e5)*1e5;hi=Math.ceil(hi/1e5)*1e5;
+ const x=i=>pl+(W-pl-pr)*i/(rows.length-1),y=v=>pt+(Hh-pt-pb)*(1-(v-lo)/(hi-lo));
+ let g='';for(let v=lo;v<=hi;v+=(hi-lo)/4)g+=`<line x1="${pl}" x2="${W-pr}" y1="${y(v)}" y2="${y(v)}" stroke="currentColor" stroke-opacity=".15"/><text x="${pl-4}" y="${y(v)+4}" text-anchor="end" font-size="10" fill="currentColor" fill-opacity=".7">${money(v)}</text>`;
+ const yrsIdx=[];rows.forEach((r,i)=>{if(String(r[0]).endsWith('-01')&&+String(r[0]).slice(0,4)%2===1)yrsIdx.push(i)});
+ yrsIdx.forEach(i=>g+=`<text x="${x(i)}" y="${Hh-6}" text-anchor="middle" font-size="10" fill="currentColor" fill-opacity=".7">${String(rows[i][0]).slice(0,4)}</text>`);
+ cols.forEach((c,ci)=>{const pts=rows.map((r,i)=>r[ci+1]==null?null:`${x(i).toFixed(1)},${y(r[ci+1]).toFixed(1)}`).filter(Boolean).join(' ');g+=`<polyline points="${pts}" fill="none" stroke="${COL[ci%5]}" stroke-width="${ci===0?3:1.6}"/>`});
+ const last=rows[rows.length-1];
+ return `<svg viewBox="0 0 ${W} ${Hh}" width="100%" role="img" aria-label="Zillow typical home value, monthly from ${esc(rows[0][0])} to ${esc(last[0])}">${g}</svg>`+
+  `<div class="kv" style="font-size:13px">${cols.map((c,ci)=>`<span><i style="display:inline-block;width:12px;height:4px;background:${COL[ci%5]};vertical-align:middle;margin-right:6px"></i>${esc(c)}</span><span>${money(last[ci+1])}</span>`).join('')}</div><p class="src">Zillow typical home value (ZHVI), ${esc(rows[0][0])} to ${esc(last[0])} [est.]</p>`}
+function voteBars(P){const v=P.vote||{},u=P.vote_unit||{};
+ return `<div class="bars">`+YEARS.map(y=>{const m=v[y];if(m==null)return `<span>${y}</span><div class="bar"></div><span>n/a</span>`;const mm=m/100,w=Math.min(50,Math.abs(mm)*50/.6);
+  return `<span>${y}</span><div class="bar"><i style="${mm>=0?'left:50%':'right:50%'};width:${w}%;background:${vcol(mm)}"></i></div><span>${vlab(mm)}${u[y]==='county-level'?'*':''}</span>`}).join('')+`</div>`}
+const BUCK={similar:'Like current home'};
+function compHTML(c){const bd=[c.beds?c.beds+' bd':'',c.baths?c.baths+' ba':'',c.sqft?n0(c.sqft)+' SF':'',c.yb?'built '+c.yb:''].filter(Boolean).join(' · ');
+ return `<div class="comp"><b>#${c.no} ${esc(c.addr)}, ${esc(c.city)}</b> · ${money(c.price)}<br>${esc(bd)}<br><span class="fl">${esc(BUCK[c.bucket]||'Price rung '+c.bucket)} · ${c.inside?'inside the neighborhood':c.mi!=null?c.mi.toFixed(1)+' mi from the outline':''}${c.flag?' · '+esc(c.flag):''}</span><br>`+
+  `${c.url&&/^https:\/\/www\.redfin\.com\//.test(c.url)?`<a href="${esc(c.url)}" target="_blank" rel="noopener">Redfin listing</a> · `:''}<a href="#" data-fly="${c.lat},${c.lon}">Show on map</a></div>`}
+function sec(title,body,open){return body?`<details${open?' open':''}><summary>${esc(title)}</summary>${body}</details>`:''}
+function demoRow(P){const t=P.t_demo;if(!t)return null;const hd=t[0],r=t.find(x=>x[0]===P.name)||t[1];return Object.fromEntries(hd.map((h,i)=>[h,r[i]]))}
+function esRow(P){const t=P.t_schools;if(!t)return null;return t.find(r=>r[0]==='ES')}
+function commuteMin(P){const m=/([\d.]+) min AM/.exec(P.overview&&P.overview.commute||'');return m?+m[1]:null}
+function zhvi(P){const t=P.t_market;if(!t)return null;const hd=t[1],i=hd.findIndex(h=>/ZHVI/.test(h||''));const r=t[2];return i>=0&&r?r[i]:null}
+const BGFOR={schools:'es',crime:'cr',income:'inc',ba_plus:'ba',home_value:'hv',age:'age',race:'wh'};
+function nbHTML(P){
+ const o=P.overview||{},d=demoRow(P)||{},es=esRow(P);
+ let h=`<p class="sub" style="margin:0">${P.n} of 15 · ${esc(P.town)} · ${esc(P.submarket)}</p><h3>${esc(P.name)}</h3>${P.pin?dirLinks(P.pin[0],P.pin[1]):''}<p class="hl">${esc(o.headline)}</p><p>${esc(o.essence)}</p>`;
+ const q=[[commuteMin(P)!=null?commuteMin(P)+' min':'n/a','Morning drive to 300 Blackwell'],[es?fv(+es[4],'pc'):'n/a','Zoned elementary, NC percentile'],[money(zhvi(P)),'Zillow typical value, Oct 2026 [est.]'],[P.t_tax?P.t_tax[6].toFixed(2):'n/a','Tax per $100 (Decatur 2.12)'],[d['Median HH income']>=200000?'$200K+':money(d['Median HH income']),'Median household income'],[P.vote&&P.vote['2024']!=null?vlab(P.vote['2024']/100):'n/a','2024 presidential margin']];
+ h+=`<div class="qk">${q.map(([b,s])=>`<div><b>${esc(b)}</b><span>${esc(s)}</span></div>`).join('')}</div>`;
+ h+=`<p class="lab g">Pros</p>${lis(o.pros)}<p class="lab r">Cons</p>${lis(o.cons)}`;
+ if(o.commute)h+=`<p class="lab">Commute</p><p style="font-size:15px">${esc(o.commute)}</p>`;
+ h+=src(o.source);
+ h+=`<p class="sub">Outline: ${P.conf==='H'?'high':'medium'} confidence (${esc(String(P.method||'').replace(/-/g,' '))}).</p>`;
+ const s=P.schools;
+ if(s)h+=sec('Schools',`<p class="hl">${esc(s.headline)}</p>${lis(s.commentary||s.bullets)}${table(P.t_schools,1)}${P.t_schools_flag?`<p class="note">${esc(P.t_schools_flag)}</p>`:''}${src(s.source)}`,true);
+ const mt=(P.metrics||[]).map(m=>`<div class="mtr"><p class="hl">${esc(m.headline)}</p>${lis(m.panel)}${BGFOR[m.key]?`<button type="button" class="b" data-layer="bg:${BGFOR[m.key]}">Shade the map by this</button>`:''}${src(m.source)}</div>`).join('');
+ h+=sec('Map metrics: schools, crime, income, education, home value, age, race',mt);
+ const mk=P.market;
+ if(mk)h+=sec('Home prices and market',`<p class="hl">${esc(mk.headline)}</p>${lis(mk.bullets||mk.commentary)}${trendSVG(P.trend)}${P.t_market?`<p class="sub" style="margin-top:8px">${esc(P.t_market[0][1]||'')}</p>${table(P.t_market,1,P.name)}`:''}${src(mk.source)}`);
+ const tx=P.tax,t=P.t_tax;
+ if(tx)h+=sec('Property tax',`<p class="hl">${esc(tx.headline)}</p>${lis(tx.bullets||tx.commentary)}`+(t?`<div class="kv"><span>County (${esc(t[1])})</span><span>${t[3]}</span><span>Town (${esc(t[2])})</span><span>${t[4]}</span><span>School or other</span><span>${t[5]}</span><span>Combined per $100</span><span>${t[6]}</span><span>Tax on a $1.00M home</span><span>$${n0(t[7])}</span><span>Tax on a $1.25M home</span><span>$${n0(t[8])}</span><span>Tax on a $1.50M home</span><span>$${n0(t[9])}</span><span>Tax on a $1.75M home</span><span>$${n0(t[10])}</span><span>Last revaluation</span><span>${esc(t[11])}</span><span>Next revaluation</span><span>${esc(t[12])}</span></div>`:'')+src(tx.source));
+ const cp=P.comps;
+ if(cp)h+=sec(`Homes for sale near ${P.short||P.name} (listings as of Dec 14)`,`<p class="hl">${esc(cp.headline)}</p>${lis(cp.bullets)}${cp.pages&&cp.pages.length?`<p class="lab">From the comp pages</p>${lis(cp.pages)}`:''}${(P.comp_list||[]).map(compHTML).join('')}${src(cp.source)}`);
+ const pl=x=>x&&x.places&&x.places.length?`<ul class="places">${x.places.map(p=>`<li><b>${esc(p.name)}</b>${p.note?': '+esc(p.note):''}</li>`).join('')}</ul>`:'';
+ if(P.adult)h+=sec('Going out',`<p class="hl">${esc(P.adult.headline)}</p>${pl(P.adult)}${src(P.adult.source)}`);
+ if(P.family)h+=sec('Kids and family',`<p class="hl">${esc(P.family.headline)}</p>${pl(P.family)}${src(P.family.source)}`);
+ if(P.t_demo)h+=sec('Neighbors: demographics vs nearby and Atlanta',`${table(P.t_demo,0,P.name)}${P.t_demo_flag?`<p class="note">${esc(P.t_demo_flag)}</p>`:''}<p class="src">Census ACS 2020–24, block groups weighted to each outline [est.].</p>`);
+ h+=sec('Presidential vote, 1992 to 2024',`${voteBars(P)}<p class="src">Margin at the neighborhood's ${esc(P.vote_pin||'pin')}, from the precinct covering it each year. * whole-county result (no precinct data that year).</p><button type="button" class="b" data-layer="vote">Shade the map by vote</button>`);
+ return h}
+function openNb(slug,scroll){const P=PR.find(p=>p.slug===slug);if(!P)return;selNb=slug;
+ $('panel').innerHTML=nbHTML(P);
+ nbLayer.setStyle(nbStyle);
+ document.querySelectorAll('.pin').forEach(el=>el.classList.toggle('on',el.dataset.s===slug));
+ if(compLayer)map.removeLayer(compLayer);
+ compLayer=L.layerGroup((P.comp_list||[]).filter(c=>c.lat&&c.lon).map(c=>L.marker([c.lat,c.lon],{icon:L.divIcon({className:'',html:`<div class="cpin">${c.no}</div>`,iconSize:[20,20],iconAnchor:[10,10]}),title:c.addr}).bindPopup(`<b>#${c.no} ${esc(c.addr)}</b><br>${money(c.price)} · ${c.beds||'?'} bd · ${c.baths||'?'} ba · ${c.sqft?n0(c.sqft)+' SF':''}${c.url&&/^https:\/\/www\.redfin\.com\//.test(c.url)?`<br><a href="${esc(c.url)}" target="_blank" rel="noopener">Redfin listing</a>`:''}`))).addTo(map);
+ const f=NBF.find(x=>x.properties.slug===slug);if(f){const b=f.bb;map.fitBounds([[b[1],b[0]],[b[3],b[2]]],{padding:[30,30],maxZoom:15})}
+ try{history.replaceState(null,'','#'+slug)}catch(e){}
+ if(scroll)reveal()}
+const nbStyle=f=>{const on=f.properties.slug===selNb;return {renderer:canvas,color:on?'#990f3d':'#1a1817',weight:on?3.5:2.2,fill:true,fillColor:'#990f3d',fillOpacity:on?.18:0,opacity:.95}};
+
+/* ---------- list, notes ---------- */
+function listTable(){
+ $('nb').querySelector('thead').innerHTML='<tr><th>Neighborhood</th><th>Drive to 300 Blackwell</th><th>Elem. pctile</th><th>Typical value</th><th>Tax /$100</th><th>Median HH income</th><th>2024 vote</th></tr>';
+ $('nb').querySelector('tbody').innerHTML=PR.map(P=>{const es=esRow(P),d=demoRow(P)||{},c=commuteMin(P);
+  return `<tr tabindex="0" data-s="${esc(P.slug)}"><td>${P.n}. ${esc(P.name)}<br><span class="sub">${esc(P.town)}</span></td><td>${c!=null?c+' min':'n/a'}</td><td>${es?esc(Math.round(+es[4])):'n/a'}</td><td>${money(zhvi(P))}</td><td>${P.t_tax?P.t_tax[6].toFixed(2):'n/a'}</td><td>${d['Median HH income']>=200000?'$200K+':money(d['Median HH income'])}</td><td>${P.vote&&P.vote['2024']!=null?vlab(P.vote['2024']/100):'n/a'}</td></tr>`}).join('')}
+const goRow=tr=>{openNb(tr.dataset.s,false);$('mapband').scrollIntoView({behavior:'smooth'})};
+$('nb').addEventListener('click',e=>{const tr=e.target.closest('tbody tr');if(tr)goRow(tr)});
+$('nb').addEventListener('keydown',e=>{if(e.key==='Enter'){const tr=e.target.closest('tbody tr');if(tr)goRow(tr)}});
+/* ---------- highways ---------- */
+function shieldIcon(x){const t=x.t==='i'?x.r:x.r.replace(/^(US|NC) /,'$1 ');return L.divIcon({className:'',html:`<span class="sh ${x.t}">${esc(t)}</span>`,iconSize:null,iconAnchor:[0,0]})}
+function drawShields(){if(!RD)return;if(shieldLayer)map.removeLayer(shieldLayer);shieldLayer=null;if(!roadsOn)return;
+ const set=map.getZoom()>=11?RD.dense:RD.sparse;
+ shieldLayer=L.layerGroup(set.map(x=>L.marker([x.p[1],x.p[0]],{icon:shieldIcon(x),interactive:false,keyboard:false,zIndexOffset:-500}))).addTo(map)}
+async function loadRoads(){try{RD=await getJSON('data/roads.json')}catch(e){$('rdbtn').hidden=true;return}
+ roadLayer=L.featureGroup(RD.lines.map(l=>L.polyline(l.c.map(p=>[p[1],p[0]]),{interactive:false,color:l.t==='i'?'#3b5a8c':'#6d6a66',weight:l.t==='i'?2.6:l.t==='m'?1.2:1.8,opacity:.6})));
+ if(roadsOn){roadLayer.addTo(map);roadLayer.bringToFront();if(ctyLayer)ctyLayer.bringToFront();if(nbLayer)nbLayer.bringToFront()}
+ drawShields()}
+map.on('zoomend',drawShields);
+$('rdbtn').addEventListener('click',()=>{roadsOn=!roadsOn;$('rdbtn').setAttribute('aria-pressed',roadsOn);
+ if(roadLayer){if(roadsOn){roadLayer.addTo(map);if(ctyLayer)ctyLayer.bringToFront();if(nbLayer)nbLayer.bringToFront()}else map.removeLayer(roadLayer)}drawShields()});
+$('nbbtn').addEventListener('click',()=>$('listband').scrollIntoView({behavior:'smooth'}));
+const NOTES=[
+['What this page holds','Every neighborhood write-up from the 15 profiles (overview, pros and cons, commute, schools, the seven map metrics, market, taxes, homes for sale, places to go, demographics) plus presidential vote by precinct from 1992 to 2024 and 40 census tract measures. Tap a pin, an outline or a row in the table to open one.'],
+['Block-group layers','These match the profile maps: school percentiles, reported crime and Census survey figures by block group, on the same breaks the profiles used. They cover Wake, Durham, Orange and Chatham counties. Survey figures are estimates with a margin of error, and small block groups can swing a lot.'],
+['Vote layer','Each year shows the margin between the two main candidates by precinct, or the whole county where precinct results don\'t exist. Pick a year under the menu; the note under the legend says what each year covers. The margin in each write-up is read at the neighborhood\'s pin.'],
+['Census tract layers','The same 40 measures as the Triangle demographics map, for all seven counties, with population for 2010, 2020 and the 2020–24 survey. Tap "Everything at this spot" in a map popup for the full tract table next to its county and the Triangle.'],
+['Homes for sale','Listings are the comps the profiles picked from Redfin on December 14, 2026, so some will have sold or changed price. Tap a red-ringed number on the map or "Show on map" in the write-up to see where each sits.'],
+['Highways','Interstates and the freeway sections of US and NC routes (I-40, I-85, I-87, I-440, I-540 and NC 540, NC 147, NC 885, US 1, US 64, US 70, US 15-501 and others) from the Census Bureau\'s primary roads map, simplified to about 50 m, so lines can sit slightly off the pavement when zoomed in. Surface US routes like Glenwood Avenue and Capital Boulevard aren\'t drawn. Tap Highways to hide them.'],
+['Trip spots','Dots for the hotel (purple), food and drinks (orange) and other places (green) from your itinerary, with times. Tap a dot for its address and directions. Trip spots hides them.'],
+['Schools','A square for every public and charter school that teaches elementary grades in Wake, Durham, Orange and Chatham counties. Joyner, Root and Underwood are the larger yellow squares. The letter is the school\'s NC performance grade; tap a square for its score, share of students at grade level, growth, NC percentile, enrollment and race and ethnicity. Scores are from the state report card data in the profiles; enrollment and demographics are the federal 2023–24 count, the latest available. K-12 charters only have a school-wide score. Zoomed out, the other schools shrink to small squares. Schools hides them.'],
+['Show my location','Tap it and allow location when Safari asks. A blue dot with a light blue accuracy circle shows where you are and moves as you do, and the map follows you. Drag the map to look around and it stops following; tap Re-center on me to snap back. The line under the map says which neighborhood outline you\'re in. Tap Stop location to turn it off. If location is blocked, a box lets you paste coordinates or a Maps link instead. Each write-up and map popup also has Directions links that open in your Maps app.']];
+$('notes').innerHTML=NOTES.map(([t,x])=>`<div><b>${esc(t)}</b><p>${esc(x)}</p></div>`).join('');
+
+/* ---------- where am I ---------- */
+function parseLL(t){t=String(t||'').replace(/%2C/gi,',');
+ let m=t.match(/(-?\d{1,2}\.\d+)\s*°?\s*([NS])?[\s,;/]+(-?\d{1,3}\.\d+)\s*°?\s*([EW])?/i);if(!m)return null;
+ let la=+m[1],lo=+m[3];if(m[2]&&/s/i.test(m[2]))la=-Math.abs(la);if(m[4]&&/w/i.test(m[4]))lo=-Math.abs(lo);
+ if(lo>0&&la>30&&la<40&&lo>70&&lo<90)lo=-lo;
+ if(!(la>=-90&&la<=90&&lo>=-180&&lo<=180))return null;return [la,lo]}
+function placeMe(ll){
+ if(meMarker)map.removeLayer(meMarker);meMarker=L.marker(ll,{icon:L.divIcon({className:'',html:'<div class="me-dot"></div>',iconSize:[16,16],iconAnchor:[8,8]}),interactive:false,zIndexOffset:2000}).addTo(map);
+ const far=ll[0]<34.9||ll[0]>36.6||ll[1]<-79.8||ll[1]>-77.8;
+ map.setView(ll,far?9:14);const n=nbAt(ll[1],ll[0]);
+ $('status').textContent=far?'That spot is outside the mapped area.':n?`You're inside the ${n.name} outline.`:'You\'re not inside any of the 15 outlines.';
+ if(!far)map.fire('click',{latlng:L.latLng(ll)})}
+function askSpot(why){$('locmsg').textContent=why+' In Apple Maps or Google Maps, touch and hold your blue dot to drop a pin, copy its coordinates or share link, and paste it here.';$('locbox').hidden=false}
+$('locgo').addEventListener('click',()=>{const ll=parseLL($('locin').value);if(!ll){$('locbox').hidden=false;$('locmsg').textContent='I couldn\'t find coordinates in that. Paste something like 35.8383, -78.6431, or a Maps link that has them.';return}$('locbox').hidden=true;placeMe(ll)});
+$('locin').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('locgo').click()}});
+$('locx').addEventListener('click',()=>{$('locbox').hidden=true});
+/* live location: watchPosition draws a blue dot with an accuracy circle and follows it */
+let watchId=null,meAcc=null,follow=true,gotFix=false,lastNb=undefined,firstFix=true;
+function locUI(on){$('locbtn').textContent=on?'Stop location':'Show my location';$('locbtn').setAttribute('aria-pressed',on);if(!on)$('followbtn').hidden=true}
+function stopLoc(msg){if(watchId!=null){try{navigator.geolocation.clearWatch(watchId)}catch(e){}}watchId=null;locUI(false);
+ if(meMarker){map.removeLayer(meMarker);meMarker=null}if(meAcc){map.removeLayer(meAcc);meAcc=null}
+ $('status').textContent=msg||''}
+function liveFix(p){const ll=[p.coords.latitude,p.coords.longitude],acc=Math.max(5,p.coords.accuracy||0);gotFix=true;$('locbox').hidden=true;
+ if(!meMarker)meMarker=L.marker(ll,{icon:L.divIcon({className:'',html:'<div class="me-dot"></div>',iconSize:[16,16],iconAnchor:[8,8]}),interactive:false,keyboard:false,zIndexOffset:2000}).addTo(map);else meMarker.setLatLng(ll);
+ if(!meAcc)meAcc=L.circle(ll,{radius:acc,renderer:L.svg(),className:'me-acc',color:'#2f82e0',weight:1,opacity:.6,fillColor:'#2f82e0',fillOpacity:.12,interactive:false}).addTo(map);else{meAcc.setLatLng(ll);meAcc.setRadius(acc)}
+ const far=ll[0]<34.9||ll[0]>36.6||ll[1]<-79.8||ll[1]>-77.8;
+ if(firstFix){firstFix=false;follow=true;map.setView(ll,far?9:14);if(!far)map.fire('click',{latlng:L.latLng(ll)})}
+ else if(follow)map.panTo(ll,{animate:true});
+ const n=far?null:nbAt(ll[1],ll[0]),key=far?'far':(n?n.name:'');
+ const accTxt=acc>=1000?(acc/1609).toFixed(1)+' mi':Math.round(acc*3.281)+' ft';
+ if(key!==lastNb){lastNb=key}
+ $('status').textContent=(far?'You\'re outside the mapped area.':n?`You're inside the ${n.name} outline.`:'You\'re not inside any of the 15 outlines.')+` Live, accurate to about ${accTxt}.`}
+function liveErr(e){
+ if(e&&e.code===1){stopLoc('');askSpot('Location is blocked for this page. On iPhone, check Settings > Privacy & Security > Location Services > Safari Websites is set to While Using the App, and in Safari tap the aA button > Website Settings > Location > Allow. Then tap Show my location again. Or paste a spot instead:');return}
+ if(!gotFix){$('status').textContent='Still looking for your location…';if(e&&e.code===2)askSpot('Your phone can\'t find your location right now (no GPS signal yet). It will keep trying. Or:')}}
+$('locbtn').addEventListener('click',()=>{
+ if(watchId!=null){stopLoc('Location off.');return}
+ if(!navigator.geolocation||!window.isSecureContext){askSpot('This browser won\'t share your location with this page.');return}
+ $('locbox').hidden=true;$('status').textContent='Finding you… Allow location if Safari asks.';gotFix=false;firstFix=true;lastNb=undefined;follow=true;locUI(true);
+ try{watchId=navigator.geolocation.watchPosition(liveFix,liveErr,{enableHighAccuracy:true,maximumAge:5000,timeout:20000})}
+ catch(e){stopLoc('');askSpot('This browser won\'t share your location with this page.')}});
+map.on('dragstart',()=>{if(watchId!=null&&gotFix){follow=false;$('followbtn').hidden=false}});
+$('followbtn').addEventListener('click',()=>{follow=true;$('followbtn').hidden=true;if(meMarker)map.setView(meMarker.getLatLng(),Math.max(map.getZoom(),14))});
+
+/* ---------- load ---------- */
+(async()=>{
+ try{
+  try{drawTrip()}catch(e){}
+  const [c,meta,pr,nb,bg]=await Promise.all([getJSON('data/counties.json'),getJSON('data/meta.json'),getJSON('data/profiles.json'),getJSON('data/nbhd.json'),getJSON('data/bg.json')]);
+  META=meta;PR=pr;NBF=prep(nb);BG=prep(topo(bg));
+  ctyLayer=L.geoJSON(topo(c),{style:{renderer:canvas,fill:false,color:'#1a1817',weight:1.6,opacity:.7},interactive:false}).addTo(map);
+  nbLayer=L.geoJSON({type:'FeatureCollection',features:NBF},{style:nbStyle,interactive:false}).addTo(map);
+  TOWNS.forEach(([n,la,lo])=>L.marker([la,lo],{icon:L.divIcon({className:'',html:`<div class="town">${esc(n)}</div>`,iconSize:null,iconAnchor:[0,8]}),interactive:false,keyboard:false}).addTo(map));
+  PR.forEach(P=>{if(!P.pin)return;const mk=L.marker(P.pin,{icon:L.divIcon({className:'',html:`<div class="pin" data-s="${esc(P.slug)}">${P.n}</div>`,iconSize:[28,28],iconAnchor:[14,14]}),title:P.name,alt:P.name,zIndexOffset:1000}).addTo(map);
+   mk.on('click',()=>openNb(P.slug,true))});
+  listTable();await draw();loadRoads();loadSchools();
+  const h=decodeURIComponent(location.hash.slice(1));if(h&&PR.some(p=>p.slug===h))openNb(h,false);
+ }catch(err){$('status').textContent='Map data failed to load. Reload the page to try again.'}
+})();
+}
+</script>
+</body>
+</html>

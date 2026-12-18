@@ -1,0 +1,221 @@
+{
+ "bench": {
+  "US": [
+   308745538,
+   331449281,
+   334922500.0
+  ],
+  "Metro Atlanta (29 counties)": [
+   5298377,
+   6104803,
+   6256377.0
+  ],
+  "Triangle (7 counties)": [
+   1634847,
+   2002893,
+   2089026.0
+  ],
+  "Wake County": [
+   900993,
+   1129410,
+   1178653.0
+  ],
+  "Durham County": [
+   267587,
+   324833,
+   332353.0
+  ],
+  "Johnston County": [
+   168878,
+   215999,
+   234263.0
+  ],
+  "Orange County": [
+   133801,
+   148696,
+   149678.0
+  ],
+  "Chatham County": [
+   63505,
+   76285,
+   80151.0
+  ],
+  "Franklin County": [
+   60619,
+   68573,
+   74386.0
+  ],
+  "Person County": [
+   39464,
+   39097,
+   39542.0
+  ]
+ },
+ "area": {
+  "u18": 0.22221935007031984,
+  "a18_24": 0.09515726467741425,
+  "a25_44": 0.2869370701944351,
+  "a45_64": 0.25307152711359265,
+  "o65": 0.14261478794423812,
+  "white": 0.5600624405823575,
+  "black": 0.19754900130491435,
+  "asian": 0.06446257729678807,
+  "hisp": 0.1271908535365285,
+  "family": 0.6418641518884544,
+  "married": 0.49710838598457724,
+  "alone": 0.2799182056796478,
+  "hh_kids": 0.3088902694179449,
+  "married_kids": 0.22245186012782187,
+  "meanhhi": 128574.71792265768,
+  "inc_u50": 0.254313714286409,
+  "inc100": 0.47879949085223894,
+  "inc150": 0.2901631631351734,
+  "inc200": 0.17626384260671982,
+  "poverty": 0.09636847314717442,
+  "hs_plus": 0.9274132584581681,
+  "ba_plus": 0.5184773263731594,
+  "grad": 0.22051194304700222,
+  "lfpr": 0.675427840494995,
+  "unemp": 0.03996932090282687,
+  "commute": 25.990017762878086,
+  "owner": 0.652744936180249,
+  "vacancy": 0.07517230523605536
+ },
+ "pins": [
+  {
+   "name": "Duke Forest",
+   "town": "Durham",
+   "lat": 35.985,
+   "lon": -78.945,
+   "approx": true,
+   "tract": "37063000600",
+   "unit": "U214"
+  },
+  {
+   "name": "Hope Valley",
+   "town": "Durham",
+   "lat": 35.9541,
+   "lon": -78.9567,
+   "approx": false,
+   "tract": "37063002008",
+   "unit": "U156"
+  },
+  {
+   "name": "Haddon Hall",
+   "town": "Apex",
+   "lat": 35.741,
+   "lon": -78.866,
+   "approx": false,
+   "tract": "37183053430",
+   "unit": "U036"
+  },
+  {
+   "name": "Five Points",
+   "town": "Raleigh",
+   "lat": 35.8028,
+   "lon": -78.6366,
+   "approx": false,
+   "tract": "37183051800",
+   "unit": "U320"
+  },
+  {
+   "name": "Hayes Barton",
+   "town": "Raleigh",
+   "lat": 35.802,
+   "lon": -78.6526,
+   "approx": false,
+   "tract": "37183051600",
+   "unit": "U266"
+  },
+  {
+   "name": "Budleigh",
+   "town": "Raleigh",
+   "lat": 35.8136,
+   "lon": -78.6675,
+   "approx": false,
+   "tract": "37183051600",
+   "unit": "U266"
+  },
+  {
+   "name": "Anderson Heights",
+   "town": "Raleigh",
+   "lat": 35.8171,
+   "lon": -78.6413,
+   "approx": false,
+   "tract": "37183051700",
+   "unit": "U307"
+  },
+  {
+   "name": "Country Club Hills",
+   "town": "Raleigh",
+   "lat": 35.8271,
+   "lon": -78.6611,
+   "approx": false,
+   "tract": "37183051700",
+   "unit": "U307"
+  },
+  {
+   "name": "Morrisville (Town Hall Commons)",
+   "town": "Morrisville",
+   "lat": 35.834,
+   "lon": -78.8418,
+   "approx": false,
+   "tract": "37183053611",
+   "unit": "U130"
+  },
+  {
+   "name": "Cary Park",
+   "town": "Cary",
+   "lat": 35.8119,
+   "lon": -78.9135,
+   "approx": false,
+   "tract": "37183053410",
+   "unit": "U242"
+  },
+  {
+   "name": "Preston",
+   "town": "Cary",
+   "lat": 35.8061,
+   "lon": -78.8524,
+   "approx": false,
+   "tract": "37183053604",
+   "unit": "U151"
+  },
+  {
+   "name": "Amberly",
+   "town": "Cary",
+   "lat": 35.8292,
+   "lon": -78.9086,
+   "approx": false,
+   "tract": "37183053617",
+   "unit": "U028"
+  },
+  {
+   "name": "Southern Village",
+   "town": "Chapel Hill",
+   "lat": 35.8811,
+   "lon": -79.0656,
+   "approx": false,
+   "tract": "37135012202",
+   "unit": "U134"
+  },
+  {
+   "name": "East Chapel Hill",
+   "town": "Chapel Hill",
+   "lat": 35.93,
+   "lon": -79.028,
+   "approx": true,
+   "tract": "37135012101",
+   "unit": "U144"
+  },
+  {
+   "name": "Briar Chapel",
+   "town": "Chatham County",
+   "lat": 35.8286,
+   "lon": -79.1082,
+   "approx": false,
+   "tract": "37037020105",
+   "unit": "U077"
+  }
+ ]
+}
