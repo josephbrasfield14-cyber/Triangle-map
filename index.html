@@ -287,7 +287,8 @@ function drawTrip(){if(tripLayer)map.removeLayer(tripLayer);tripLayer=null;
 $('tpbtn').addEventListener('click',()=>{tripOn=!tripOn;$('tpbtn').setAttribute('aria-pressed',tripOn);drawTrip()});
 let roadLayer=null,RD=null,shieldLayer=null,roadsOn=true;
 let mode='bg',key='es',yr='2020',vyear=2024,layer=null,nbLayer=null,ctyLayer=null,selNb=null,compLayer=null,meMarker=null,spotMarker=null,breaks=null;
-const map=L.map('map',{preferCanvas:true,zoomSnap:.5,attributionControl:false}).setView([35.86,-78.78],9.5);
+const map=L.map('map',{preferCanvas:true,zoomSnap:.5,attributionControl:false,zoomControl:false}).setView([35.86,-78.78],9.5);
+L.control.zoom({position:'bottomleft'}).addTo(map);
 const canvas=L.canvas({padding:.3});
 
 /* ---------- elementary schools ---------- */
