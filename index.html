@@ -91,6 +91,8 @@ tr.me td{font-weight:700;color:var(--teal)}
 .pin.on{background:#990f3d}
 .tp{width:22px;height:22px;border-radius:50%;color:#fff;font:800 11px/18px "Libre Franklin",sans-serif;text-align:center;border:2px solid #fff;box-shadow:0 1px 4px #0007}
 .tleg{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:6px;font-size:13px;color:var(--mute)}.tleg i{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:5px;vertical-align:-1px;border:1.5px solid #fff;box-shadow:0 0 0 1px #0004}
+#otbtn[aria-pressed=true]{border-color:var(--teal);color:var(--teal)}#otbtn[aria-pressed=false]{opacity:.6}
+.tleg i.ln{width:18px;height:0;border-radius:0;border:0;box-shadow:none;border-top:3px solid #990f3d;vertical-align:3px}.tleg i.ln.ot{border-top:2px dashed #2f6db0}
 #tpbtn[aria-pressed=true]{border-color:var(--teal);color:var(--teal)}#tpbtn[aria-pressed=false]{opacity:.6}
 .cpin{width:20px;height:20px;border-radius:50%;background:#fff;color:#990f3d;font:800 11px/16px "Libre Franklin",sans-serif;text-align:center;border:2px solid #990f3d}
 .sh{font:700 11px/1 "Libre Franklin",sans-serif;padding:3px 5px;border-radius:4px;white-space:nowrap;box-shadow:0 0 0 1.5px #fff;transform:translate(-50%,-50%);display:inline-block;pointer-events:none}
@@ -138,6 +140,7 @@ svg text{font-family:"Libre Franklin",sans-serif}
 <select id="layer" aria-label="What to shade on the map"></select>
 <button type="button" class="b" id="nbbtn">Neighborhoods</button>
 <button type="button" class="b" id="rdbtn" aria-pressed="true">Highways</button>
+<button type="button" class="b" id="otbtn" aria-pressed="true">Other areas</button>
 <button type="button" class="b" id="tpbtn" aria-pressed="true">Trip spots</button>
 <button type="button" class="b" id="scbtn" aria-pressed="true">Schools</button>
 <button type="button" class="b" id="locbtn" aria-pressed="false">Show my location</button>
@@ -149,6 +152,7 @@ svg text{font-family:"Libre Franklin",sans-serif}
 <div>
 <div id="map" role="application" aria-label="Map of the Raleigh–Durham area. Tap a spot for its numbers or a numbered pin for a neighborhood write-up."></div>
 <div class="legend" id="legend"></div>
+<div class="tleg" id="nbleg"><span><i class="ln"></i>The 15 profiled neighborhoods (numbered pins)</span><span><i class="ln ot"></i>The other 49 studied areas (tap for the name)</span></div>
 <div class="tleg" id="tripleg"></div>
 <div class="tleg" id="scleg" hidden></div>
 <p id="status">Loading map data…</p>
@@ -259,7 +263,8 @@ async function getJSON(u){const r=await fetch(u);if(!r.ok)throw new Error(u);ret
 const topo=t=>topojson.feature(t,t.objects[Object.keys(t.objects)[0]]);
 
 /* ---------- state ---------- */
-let PR=[],BG=[],TR=null,UN=null,META=null,NBF=[],VOTE={};
+let PR=[],BG=[],TR=null,UN=null,META=null,NBF=[],VOTE={},OTF=[],otLayer=null,otOn=true;
+const otAt=(lng,lat)=>otOn?hit(OTF,lng,lat):null;
 /* ---------- trip spots: add a place by adding one line here ----------
    c: 'hotel', 'food' or 'other'   n: name   w: when (optional)   a: address   ll: [latitude, longitude]   note: optional */
 const TRIP_CATS={hotel:{l:'Hotel',col:'#6b3fa0',t:'H'},food:{l:'Food and drinks',col:'#d9620b',t:'F'},other:{l:'Other places',col:'#1f8a3b',t:'•'}};
@@ -284,6 +289,7 @@ function drawTrip(){if(tripLayer)map.removeLayer(tripLayer);tripLayer=null;
  tripLayer=L.layerGroup(TRIP.map(x=>{const k=TRIP_CATS[x.c]||TRIP_CATS.other;
   return L.marker(x.ll,{icon:L.divIcon({className:'',html:`<div class="tp" style="background:${k.col}">${esc(k.t)}</div>`,iconSize:[22,22],iconAnchor:[11,11]}),title:x.n,alt:x.n,zIndexOffset:1500})
    .bindPopup(`<div style="font-weight:800;font-size:15px">${esc(x.n)}</div><div class="pl" style="color:${k.col};font-weight:700">${esc(k.l)}</div>${x.w?`<div style="margin-top:4px">${esc(x.w)}</div>`:''}${x.a?`<div class="pl">${esc(x.a)}</div>`:''}${x.note?`<div class="pl">${esc(x.note)}</div>`:''}`+dirLinks(x.ll[0],x.ll[1]),{maxWidth:280})})).addTo(map)}
+$('otbtn').addEventListener('click',()=>{otOn=!otOn;$('otbtn').setAttribute('aria-pressed',otOn);if(otLayer){if(otOn){otLayer.addTo(map);otLayer.bringToFront();if(nbLayer)nbLayer.bringToFront()}else map.removeLayer(otLayer)}});
 $('tpbtn').addEventListener('click',()=>{tripOn=!tripOn;$('tpbtn').setAttribute('aria-pressed',tripOn);drawTrip()});
 let roadLayer=null,RD=null,shieldLayer=null,roadsOn=true;
 let mode='bg',key='es',yr='2020',vyear=2024,layer=null,nbLayer=null,ctyLayer=null,selNb=null,compLayer=null,meMarker=null,spotMarker=null,breaks=null;
@@ -351,7 +357,7 @@ async function draw(){
  }catch(e){$('status').textContent='That layer failed to load. Pick it again to retry.';return}
  if(layer)map.removeLayer(layer);
  layer=L.geoJSON({type:'FeatureCollection',features:feats},{style:styleFor,interactive:false}).addTo(map);
- if(roadLayer)roadLayer.bringToFront();if(ctyLayer)ctyLayer.bringToFront();if(nbLayer)nbLayer.bringToFront();
+ if(roadLayer)roadLayer.bringToFront();if(ctyLayer)ctyLayer.bringToFront();if(otLayer&&otOn)otLayer.bringToFront();if(nbLayer)nbLayer.bringToFront();
  years();legend();$('status').textContent='';
 }
 async function loadTracts(){if(TR)return;const [t,u]=await Promise.all([getJSON('data/tracts.json'),getJSON('data/units.json')]);TR=prep(t);UN=prep(u)}
@@ -397,7 +403,8 @@ function dirLinks(la,lo,label){const c=(+la).toFixed(5)+','+(+lo).toFixed(5);
  return `<div class="dir"><a href="https://maps.apple.com/?daddr=${c}" target="_blank" rel="noopener">Directions in Apple Maps</a><a href="https://www.google.com/maps/dir/?api=1&amp;destination=${c}" target="_blank" rel="noopener">Google Maps</a></div>`}
 map.on('click',e=>{
  const {lat,lng}=e.latlng,n=nbAt(lng,lat),r=curReadout(lng,lat);
- let h='';if(n)h+=`<div style="font-weight:800;font-size:15px">${n.n}. ${esc(n.name)}</div>`;
+ const o=n?null:otAt(lng,lat);
+ let h='';if(n)h+=`<div style="font-weight:800;font-size:15px">${n.n}. ${esc(n.name)}</div>`;else if(o)h+=`<div style="font-weight:800;font-size:15px">${esc(o.properties.name)}</div><div class="pl">Studied area, not one of the 15 profiles · ${esc(o.properties.sub)}</div>`;
  h+=`<div class="pv"${r.c?` style="color:${r.c}"`:''}>${esc(r.v)}</div><div class="pl">${esc(r.l)}</div>`;
  if(n)h+=`<button type="button" data-open="${esc(n.slug)}">Read the ${esc(n.short||n.name)} write-up</button>`;
  h+=`<button type="button" class="alt" data-spot="${lat.toFixed(5)},${lng.toFixed(5)}">Everything at this spot</button>`+dirLinks(lat,lng);
@@ -511,7 +518,7 @@ function openNb(slug,scroll){const P=PR.find(p=>p.slug===slug);if(!P)return;selN
  const f=NBF.find(x=>x.properties.slug===slug);if(f){const b=f.bb;map.fitBounds([[b[1],b[0]],[b[3],b[2]]],{padding:[30,30],maxZoom:15})}
  try{history.replaceState(null,'','#'+slug)}catch(e){}
  if(scroll)reveal()}
-const nbStyle=f=>{const on=f.properties.slug===selNb;return {renderer:canvas,color:on?'#990f3d':'#1a1817',weight:on?3.5:2.2,fill:true,fillColor:'#990f3d',fillOpacity:on?.18:0,opacity:.95}};
+const nbStyle=f=>{const on=f.properties.slug===selNb;return {renderer:canvas,color:'#990f3d',weight:on?3.8:2.6,fill:true,fillColor:'#990f3d',fillOpacity:on?.18:0,opacity:.95}};
 
 /* ---------- list, notes ---------- */
 function listTable(){
@@ -528,11 +535,11 @@ function drawShields(){if(!RD)return;if(shieldLayer)map.removeLayer(shieldLayer)
  shieldLayer=L.layerGroup(set.map(x=>L.marker([x.p[1],x.p[0]],{icon:shieldIcon(x),interactive:false,keyboard:false,zIndexOffset:-500}))).addTo(map)}
 async function loadRoads(){try{RD=await getJSON('data/roads.json')}catch(e){$('rdbtn').hidden=true;return}
  roadLayer=L.featureGroup(RD.lines.map(l=>L.polyline(l.c.map(p=>[p[1],p[0]]),{interactive:false,color:l.t==='i'?'#3b5a8c':'#6d6a66',weight:l.t==='i'?2.6:l.t==='m'?1.2:1.8,opacity:.6})));
- if(roadsOn){roadLayer.addTo(map);roadLayer.bringToFront();if(ctyLayer)ctyLayer.bringToFront();if(nbLayer)nbLayer.bringToFront()}
+ if(roadsOn){roadLayer.addTo(map);roadLayer.bringToFront();if(ctyLayer)ctyLayer.bringToFront();if(otLayer&&otOn)otLayer.bringToFront();if(nbLayer)nbLayer.bringToFront()}
  drawShields()}
 map.on('zoomend',drawShields);
 $('rdbtn').addEventListener('click',()=>{roadsOn=!roadsOn;$('rdbtn').setAttribute('aria-pressed',roadsOn);
- if(roadLayer){if(roadsOn){roadLayer.addTo(map);if(ctyLayer)ctyLayer.bringToFront();if(nbLayer)nbLayer.bringToFront()}else map.removeLayer(roadLayer)}drawShields()});
+ if(roadLayer){if(roadsOn){roadLayer.addTo(map);if(ctyLayer)ctyLayer.bringToFront();if(otLayer&&otOn)otLayer.bringToFront();if(nbLayer)nbLayer.bringToFront()}else map.removeLayer(roadLayer)}drawShields()});
 $('nbbtn').addEventListener('click',()=>$('listband').scrollIntoView({behavior:'smooth'}));
 const NOTES=[
 ['What this page holds','Every neighborhood write-up from the 15 profiles (overview, pros and cons, commute, schools, the seven map metrics, market, taxes, homes for sale, places to go, demographics) plus presidential vote by precinct from 1992 to 2024 and 40 census tract measures. Tap a pin, an outline or a row in the table to open one.'],
@@ -541,6 +548,7 @@ const NOTES=[
 ['Census tract layers','The same 40 measures as the Triangle demographics map, for all seven counties, with population for 2010, 2020 and the 2020–24 survey. Tap "Everything at this spot" in a map popup for the full tract table next to its county and the Triangle.'],
 ['Homes for sale','Listings are the comps the profiles picked from Redfin on December 14, 2026, so some will have sold or changed price. Tap a red-ringed number on the map or "Show on map" in the write-up to see where each sits.'],
 ['Highways','Interstates and the freeway sections of US and NC routes (I-40, I-85, I-87, I-440, I-540 and NC 540, NC 147, NC 885, US 1, US 64, US 70, US 15-501 and others) from the Census Bureau\'s primary roads map, simplified to about 50 m, so lines can sit slightly off the pavement when zoomed in. Surface US routes like Glenwood Avenue and Capital Boulevard aren\'t drawn. Tap Highways to hide them.'],
+['Other areas','Dashed blue outlines for the other 49 neighborhoods in the same study, which weren\'t among the 15 profiled. The 15 profiled ones have solid red outlines and numbered pins. Tap inside a dashed area for its name and submarket; with Show my location on, the line under the map names the area you\'re in. Other areas hides them.'],
 ['Trip spots','Dots for the hotel (purple), food and drinks (orange) and other places (green) from your itinerary, with times. Tap a dot for its address and directions. Trip spots hides them.'],
 ['Schools','A square for every public and charter school that teaches elementary grades in Wake, Durham, Orange and Chatham counties. Joyner, Root and Underwood are the larger yellow squares. The letter is the school\'s NC performance grade; tap a square for its score, share of students at grade level, growth, NC percentile, enrollment and race and ethnicity. Scores are from the state report card data in the profiles; enrollment and demographics are the federal 2023–24 count, the latest available. K-12 charters only have a school-wide score. Zoomed out, the other schools shrink to small squares. Schools hides them.'],
 ['Show my location','Tap it and allow location when Safari asks. A blue dot with a light blue accuracy circle shows where you are and moves as you do, and the map follows you. Drag the map to look around and it stops following; tap Re-center on me to snap back. The line under the map says which neighborhood outline you\'re in. Tap Stop location to turn it off. If location is blocked, a box lets you paste coordinates or a Maps link instead. Each write-up and map popup also has Directions links that open in your Maps app.']];
@@ -556,7 +564,7 @@ function placeMe(ll){
  if(meMarker)map.removeLayer(meMarker);meMarker=L.marker(ll,{icon:L.divIcon({className:'',html:'<div class="me-dot"></div>',iconSize:[16,16],iconAnchor:[8,8]}),interactive:false,zIndexOffset:2000}).addTo(map);
  const far=ll[0]<34.9||ll[0]>36.6||ll[1]<-79.8||ll[1]>-77.8;
  map.setView(ll,far?9:14);const n=nbAt(ll[1],ll[0]);
- $('status').textContent=far?'That spot is outside the mapped area.':n?`You're inside the ${n.name} outline.`:'You\'re not inside any of the 15 outlines.';
+ const o=(far||n)?null:hit(OTF,ll[1],ll[0]);$('status').textContent=far?'That spot is outside the mapped area.':n?`You're inside the ${n.name} outline (one of the 15 profiled).`:o?`That spot is in ${o.properties.name} (one of the other studied areas).`:'That spot isn\'t inside any mapped neighborhood outline.';
  if(!far)map.fire('click',{latlng:L.latLng(ll)})}
 function askSpot(why){$('locmsg').textContent=why+' In Apple Maps or Google Maps, touch and hold your blue dot to drop a pin, copy its coordinates or share link, and paste it here.';$('locbox').hidden=false}
 $('locgo').addEventListener('click',()=>{const ll=parseLL($('locin').value);if(!ll){$('locbox').hidden=false;$('locmsg').textContent='I couldn\'t find coordinates in that. Paste something like 35.8383, -78.6431, or a Maps link that has them.';return}$('locbox').hidden=true;placeMe(ll)});
@@ -577,7 +585,8 @@ function liveFix(p){const ll=[p.coords.latitude,p.coords.longitude],acc=Math.max
  const n=far?null:nbAt(ll[1],ll[0]),key=far?'far':(n?n.name:'');
  const accTxt=acc>=1000?(acc/1609).toFixed(1)+' mi':Math.round(acc*3.281)+' ft';
  if(key!==lastNb){lastNb=key}
- $('status').textContent=(far?'You\'re outside the mapped area.':n?`You're inside the ${n.name} outline.`:'You\'re not inside any of the 15 outlines.')+` Live, accurate to about ${accTxt}.`}
+ const o=(far||n)?null:hit(OTF,ll[1],ll[0]);
+ $('status').textContent=(far?'You\'re outside the mapped area.':n?`You're inside the ${n.name} outline (one of the 15 profiled).`:o?`You're in ${o.properties.name} (one of the other studied areas).`:'You\'re not inside any mapped neighborhood outline.')+` Live, accurate to about ${accTxt}.`}
 function liveErr(e){
  if(e&&e.code===1){stopLoc('');askSpot('Location is blocked for this page. On iPhone, check Settings > Privacy & Security > Location Services > Safari Websites is set to While Using the App, and in Safari tap the aA button > Website Settings > Location > Allow. Then tap Show my location again. Or paste a spot instead:');return}
  if(!gotFix){$('status').textContent='Still looking for your location…';if(e&&e.code===2)askSpot('Your phone can\'t find your location right now (no GPS signal yet). It will keep trying. Or:')}}
@@ -597,6 +606,7 @@ $('followbtn').addEventListener('click',()=>{follow=true;$('followbtn').hidden=t
   const [c,meta,pr,nb,bg]=await Promise.all([getJSON('data/counties.json'),getJSON('data/meta.json'),getJSON('data/profiles.json'),getJSON('data/nbhd.json'),getJSON('data/bg.json')]);
   META=meta;PR=pr;NBF=prep(nb);BG=prep(topo(bg));
   ctyLayer=L.geoJSON(topo(c),{style:{renderer:canvas,fill:false,color:'#1a1817',weight:1.6,opacity:.7},interactive:false}).addTo(map);
+  try{OTF=prep(await getJSON('data/others.json'));otLayer=L.geoJSON({type:'FeatureCollection',features:OTF},{style:{renderer:canvas,color:'#2f6db0',weight:1.8,dashArray:'6 4',fill:false,opacity:.95},interactive:false});if(otOn)otLayer.addTo(map)}catch(e){}
   nbLayer=L.geoJSON({type:'FeatureCollection',features:NBF},{style:nbStyle,interactive:false}).addTo(map);
   TOWNS.forEach(([n,la,lo])=>L.marker([la,lo],{icon:L.divIcon({className:'',html:`<div class="town">${esc(n)}</div>`,iconSize:null,iconAnchor:[0,8]}),interactive:false,keyboard:false}).addTo(map));
   PR.forEach(P=>{if(!P.pin)return;const mk=L.marker(P.pin,{icon:L.divIcon({className:'',html:`<div class="pin" data-s="${esc(P.slug)}">${P.n}</div>`,iconSize:[28,28],iconAnchor:[14,14]}),title:P.name,alt:P.name,zIndexOffset:1000}).addTo(map);
