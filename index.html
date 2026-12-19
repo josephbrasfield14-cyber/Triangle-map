@@ -267,7 +267,7 @@ let PR=[],BG=[],TR=null,UN=null,META=null,NBF=[],VOTE={},OTF=[],otLayer=null,otO
 const otAt=(lng,lat)=>otOn?hit(OTF,lng,lat):null;
 /* ---------- trip spots: add a place by adding one line here ----------
    c: 'hotel', 'food' or 'other'   n: name   w: when (optional)   a: address   ll: [latitude, longitude]   note: optional */
-const TRIP_CATS={hotel:{l:'Hotel',col:'#6b3fa0',t:'H'},food:{l:'Food and drinks',col:'#d9620b',t:'F'},other:{l:'Other places',col:'#1f8a3b',t:'•'}};
+const TRIP_CATS={hotel:{l:'Hotel',col:'#6b3fa0',t:'H'},food:{l:'Food and drinks',col:'#d9620b',t:'F'},other:{l:'Other places',col:'#1f8a3b',t:'•'},town:{l:'Shops and restaurants',col:'#0e7490',t:'S'},home:{l:'Drive-around homes',col:'#be185d',t:'$'}};
 const TRIP=[
  {c:'hotel',n:'AC Hotel Raleigh North Hills',w:'Fri Dec 18 to Sun Dec 20',a:'101 Park at North Hills St, Raleigh',ll:[35.8382,-78.6403]},
  {c:'food',n:'Players Retreat',w:'Fri Dec 18, college football game at 8 PM',a:'105 Oberlin Rd, Raleigh',ll:[35.7862,-78.6615]},
@@ -281,6 +281,32 @@ const TRIP=[
  {c:'food',n:'Fullsteam Public House',w:'Sat Dec 19, happy hour option (walk-in)',a:'320 Blackwell St, Durham (American Tobacco Campus)',ll:[35.9938,-78.9046]},
  {c:'food',n:'Ajja',w:'Sat Dec 19, dinner at 8:15 PM (reserved, bar seating)',a:'209 Bickett Blvd, Raleigh',ll:[35.8005,-78.6390]},
  {c:'food',n:'Another Broken Egg Cafe',w:'Sun Dec 20, breakfast at 8:30 AM (join the waitlist on arrival)',a:'160 Park at North Hills St, Raleigh',ll:[35.8367,-78.6384]},
+ {c: "town", n: "1-3. Five Points crossroads (Five Points, Hayes Barton, Anderson Heights)", w: "Sat Dec 19 drive", a: "NOFO @ the Pig, 2014 Fairview Rd, Raleigh", ll: [35.80505, -78.6469], note: "Local shops, cafes and restaurants around Glenwood Ave and Fairview Rd."},
+ {c: "home", n: "1. Five Points homes", w: "Sat Dec 19 drive", a: "2012 Glenwood Ave, Raleigh", ll: [35.80923, -78.6488], note: "For sale at $1.1M (Redfin, Dec 19). Most Five Points listings are $1.5M+ new builds; recent sales median $1.07M."},
+ {c: "home", n: "2. Hayes Barton homes", w: "Sat Dec 19 drive", a: "1509 Caswell St, Raleigh", ll: [35.79853, -78.64744], note: "For sale at $1.15M (Redfin, Dec 19). Mostly above $1.2M."},
+ {c: "home", n: "3-4. Anderson Heights and Country Club Hills homes", w: "Sat Dec 19 drive", a: "2600 block of Saint Marys St, Raleigh", ll: [35.81603, -78.65112], note: "2615 was listed at $899K until Dec 17; Redfin estimates about $1.08M. Houses inside both neighborhoods mostly sell above $1.2M."},
+ {c: "town", n: "4-5. Glenwood Village (Country Club Hills, Budleigh)", w: "Sat Dec 19 drive", a: "Hereghty Heavenly Delicious, 2603 Glenwood Ave, Raleigh", ll: [35.81501, -78.66065], note: "Small local strip at Glenwood Ave and Oberlin Rd."},
+ {c: "home", n: "5. Budleigh homes", w: "Sat Dec 19 drive", a: "809 Lake Boone Trl, Raleigh", ll: [35.81536, -78.67171], note: "For sale at $1.13M (Redfin, Dec 19)."},
+ {c: "town", n: "6. Downtown Cary (Preston has no center of its own)", w: "Sat Dec 19 drive", a: "Lloyd's Full Service, 107 E Chatham St, Cary", ll: [35.78757, -78.78093], note: "Near the SAAP lunch."},
+ {c: "home", n: "6. Preston homes", w: "Sat Dec 19 drive", a: "147 High Country Dr, Cary", ll: [35.79474, -78.82023], note: "For sale at $999,500 (Redfin, Dec 19)."},
+ {c: "town", n: "7. Morrisville (Town Center still being built)", w: "Sat Dec 19 drive", a: "Paolo's on 54, 101 Keybridge Dr, Morrisville", ll: [35.82019, -78.82243], note: "The new Town Center on Town Hall Dr opens its first phase in 2027."},
+ {c: "home", n: "7. Morrisville homes", w: "Sat Dec 19 drive", a: "Chessridge Way, Morrisville", ll: [35.83251, -78.85396], note: "1013 Chessridge Way was listed at $964K until Dec 15. Most of the area sells well below $750K."},
+ {c: "town", n: "8. Amberly Local", w: "Sat Dec 19 drive", a: "718 Slash Pine Dr, Cary", ll: [35.83077, -78.9086]},
+ {c: "home", n: "8. Amberly homes", w: "Sat Dec 19 drive", a: "622 Mountain Pine Dr, Cary", ll: [35.83189, -78.91137], note: "For sale at $1.0M (Redfin, Dec 19)."},
+ {c: "town", n: "9. Cary Park Town Center", w: "Sat Dec 19 drive", a: "10130 Green Level Church Rd, Cary", ll: [35.82119, -78.90071], note: "Small grocery-anchored center with a green and playground."},
+ {c: "home", n: "9. Cary Park homes", w: "Sat Dec 19 drive", a: "307 Birdwood Ct, Cary", ll: [35.81935, -78.90571], note: "Listed at $960K on Dec 14; Redfin updated the listing Dec 15 and its status was unclear on Dec 19."},
+ {c: "town", n: "10. Downtown Apex, Salem St (Haddon Hall)", w: "Sat Dec 19 drive", a: "The Peak on Salem, 126 N Salem St, Apex", ll: [35.73164, -78.85081]},
+ {c: "home", n: "10. Haddon Hall homes", w: "Sat Dec 19 drive", a: "1279 Horsham Way, Apex", ll: [35.74588, -78.86267], note: "For sale at $885K (Redfin, Dec 19), the one listing inside. Mostly $600K to $900K."},
+ {c: "town", n: "11. Fearrington Village (near Briar Chapel)", w: "Sat Dec 19 drive", a: "2000 Fearrington Village Center, Pittsboro", ll: [35.80106, -79.09156], note: "Shops open Wed to Sun, 10 AM to 5 PM."},
+ {c: "home", n: "11. Briar Chapel homes", w: "Sat Dec 19 drive", a: "443 Boulder Point Dr, Chapel Hill", ll: [35.82433, -79.12548], note: "For sale at $889,900 (Redfin, Dec 19)."},
+ {c: "town", n: "12. Southern Village, Market St", w: "Sat Dec 19 drive", a: "Weaver Street Market, 716 Market St, Chapel Hill", ll: [35.88007, -79.066]},
+ {c: "home", n: "12. Southern Village homes", w: "Sat Dec 19 drive", a: "127 Graylyn Dr, Chapel Hill", ll: [35.87982, -79.07074], note: "For sale at $946K (Redfin, Dec 19)."},
+ {c: "town", n: "13. Franklin St, downtown Chapel Hill (East Chapel Hill)", w: "Sat Dec 19 drive", a: "Sutton's Drug Store, 159 E Franklin St, Chapel Hill", ll: [35.9141, -79.05386]},
+ {c: "home", n: "13. East Chapel Hill homes", w: "Sat Dec 19 drive", a: "301 Woodhaven Rd, Chapel Hill", ll: [35.9401, -79.03309], note: "Listed at $915K (last price seen, Oct); status not rechecked today."},
+ {c: "town", n: "14. Hope Valley Square", w: "Sat Dec 19 drive", a: "Bull and Bean, 3710 Shannon Rd, Durham", ll: [35.95673, -78.95612]},
+ {c: "home", n: "14. Hope Valley homes", w: "Sat Dec 19 drive", a: "3501 Cambridge Rd, Durham", ll: [35.95505, -78.94889], note: "For sale at $950K (Redfin, Dec 19)."},
+ {c: "town", n: "15. Ninth Street (Duke Forest)", w: "Sat Dec 19 drive", a: "Elmo's Diner, 776 9th St, Durham", ll: [36.01043, -78.92173]},
+ {c: "home", n: "15. Duke Forest homes", w: "Sat Dec 19 drive", a: "Pinecrest Rd, Durham", ll: [35.98367, -78.94028], note: "Nothing for sale inside; typical value about $840K (Zillow, Oct)."},
 ];
 let tripLayer=null,tripOn=true;
 function drawTrip(){if(tripLayer)map.removeLayer(tripLayer);tripLayer=null;
